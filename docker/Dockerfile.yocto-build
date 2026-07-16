@@ -1,0 +1,98 @@
+FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG USERNAME=yocto
+ARG USER_UID=1000
+ARG USER_GID=1000
+ARG ENABLE_SUDO=1
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       build-essential \
+       bzip2 \
+       ca-certificates \
+       chrpath \
+       cpio \
+       curl \
+       debianutils \
+       diffstat \
+       file \
+       gawk \
+       gcc \
+       git \
+       iproute2 \
+       iputils-ping \
+       jq \
+       less \
+       libacl1 \
+       liblz4-tool \
+       locales \
+       make \
+       nano \
+       openssh-client \
+       procps \
+       python3 \
+       python3-git \
+       python3-jinja2 \
+       python3-jsonschema \
+       python3-pexpect \
+       python3-pip \
+       python3-pytest \
+       python3-subunit \
+       python3-websockets \
+       python3-yaml \
+       rsync \
+       socat \
+       sudo \
+       tar \
+       texinfo \
+       tree \
+       unzip \
+       util-linux \
+       vim-tiny \
+       wget \
+       xz-utils \
+       zstd \
+    && sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen \
+    && locale-gen en_US.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    test "${USERNAME}" = "yocto" || { echo "USERNAME must be yocto" >&2; exit 1; }; \
+    test "${USER_UID}" != "0" || { echo "USER_UID must not be 0" >&2; exit 1; }; \
+    existing_uid_user="$(getent passwd "${USER_UID}" | cut -d: -f1 || true)"; \
+    if [[ -n "${existing_uid_user}" && "${existing_uid_user}" != "${USERNAME}" ]]; then \
+      userdel --force --remove "${existing_uid_user}" || true; \
+    fi; \
+    if getent passwd "${USERNAME}" >/dev/null; then \
+      userdel --force --remove "${USERNAME}" || true; \
+    fi; \
+    existing_gid_group="$(getent group "${USER_GID}" | cut -d: -f1 || true)"; \
+    if [[ -n "${existing_gid_group}" && "${existing_gid_group}" != "${USERNAME}" ]]; then \
+      groupdel "${existing_gid_group}" || true; \
+    fi; \
+    if getent group "${USERNAME}" >/dev/null; then \
+      groupdel "${USERNAME}" || true; \
+    fi; \
+    groupadd --gid "${USER_GID}" "${USERNAME}"; \
+    useradd --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}"; \
+    if [[ "${ENABLE_SUDO}" == "1" ]]; then \
+      printf '%s ALL=(ALL) NOPASSWD:ALL\n' "${USERNAME}" > "/etc/sudoers.d/${USERNAME}"; \
+      chmod 0440 "/etc/sudoers.d/${USERNAME}"; \
+    else \
+      rm -f "/etc/sudoers.d/${USERNAME}"; \
+    fi; \
+    mkdir -p /work /cache/downloads /cache/sstate-cache /artifacts /evidence /operator/materials; \
+    ln -s /cache/sstate-cache /cache/sstate; \
+    chown -R "${USER_UID}:${USER_GID}" /work /cache /artifacts /evidence /operator "/home/${USERNAME}"
+
+ENV LANG=en_US.UTF-8 \
+    LANGUAGE=en_US:en \
+    LC_ALL=en_US.UTF-8 \
+    PYTHONUNBUFFERED=1
+
+USER ${USERNAME}
+WORKDIR /work
+CMD ["bash"]

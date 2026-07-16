@@ -1,0 +1,6 @@
+# /dev/kvm がWSL/Docker側で利用可能な場合だけ、次のように併用します。
+# docker compose -f compose.yaml -f compose.kvm.example.yaml up -d
+services:
+  yocto-build:
+    devices:
+      - /dev/kvm:/dev/kvm

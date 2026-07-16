@@ -1,0 +1,5 @@
+# BEGIN yocto-docker-env qemux86-64 managed block
+MACHINE ??= "qemux86-64"
+DL_DIR ?= "/cache/downloads"
+SSTATE_DIR ?= "/cache/sstate-cache"
+# END yocto-docker-env qemux86-64 managed block

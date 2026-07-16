@@ -1,0 +1,82 @@
+name: ${COMPOSE_PROJECT_NAME:-yocto-docker-env}
+
+services:
+  yocto-build:
+    build:
+      context: .
+      dockerfile: Dockerfile.yocto-build
+      args:
+        USERNAME: yocto
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
+        ENABLE_SUDO: "1"
+    image: ${YOCTO_IMAGE:-local/yocto-build:ubuntu24.04-scarthgap}
+    container_name: yocto-build
+    hostname: yocto-build
+    init: true
+    stdin_open: true
+    tty: true
+    working_dir: /work
+    environment:
+      HOME: /home/yocto
+      LANG: en_US.UTF-8
+      LANGUAGE: en_US:en
+      LC_ALL: en_US.UTF-8
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
+      http_proxy: ${http_proxy:-}
+      https_proxy: ${https_proxy:-}
+      no_proxy: ${no_proxy:-}
+    volumes:
+      - ../workspace:/work
+      - ../cache/downloads:/cache/downloads
+      - ../cache/sstate-cache:/cache/sstate-cache
+      - ../artifacts:/artifacts
+      - ../artifacts/evidence:/work/evidence
+      - ../scripts:/opt/yocto-env/scripts:ro
+      - ../config:/opt/yocto-env/config:ro
+    command: ["bash", "-lc", "umask 0002; exec sleep infinity"]
+    restart: unless-stopped
+
+  yocto-walkthrough-operator:
+    profiles: ["walkthrough"]
+    build:
+      context: .
+      dockerfile: Dockerfile.yocto-build
+      args:
+        USERNAME: yocto
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
+        ENABLE_SUDO: "0"
+    image: ${YOCTO_OPERATOR_IMAGE:-local/yocto-walkthrough-operator:ubuntu24.04-scarthgap}
+    container_name: yocto-walkthrough-operator
+    hostname: yocto-walkthrough-operator
+    init: true
+    stdin_open: true
+    tty: true
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    working_dir: /work
+    environment:
+      HOME: /home/yocto
+      LANG: en_US.UTF-8
+      LANGUAGE: en_US:en
+      LC_ALL: en_US.UTF-8
+      WALKTHROUGH_RUN_ID: ${WALKTHROUGH_RUN_ID:-not-prepared}
+    volumes:
+      - ../walkthrough/runs/${WALKTHROUGH_RUN_ID:-not-prepared}/workspace:/work
+      - ../workspace/poky:/work/poky:ro
+      - ../workspace/meta-openembedded:/work/meta-openembedded:ro
+      - ../workspace/meta-raspberrypi:/work/meta-raspberrypi:ro
+      - ../walkthrough/runs/${WALKTHROUGH_RUN_ID:-not-prepared}/operator_materials:/operator/materials:ro
+      - ../walkthrough/runs/${WALKTHROUGH_RUN_ID:-not-prepared}/evidence:/evidence
+      - ../cache/downloads:/cache/downloads
+      - ../cache/sstate-cache:/cache/sstate-cache
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=2g
+      - /home/yocto:rw,nosuid,nodev,size=256m
+    command: ["bash", "-lc", "umask 0002; exec sleep infinity"]
+    restart: "no"

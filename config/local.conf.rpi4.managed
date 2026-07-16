@@ -1,0 +1,6 @@
+# BEGIN yocto-docker-env Raspberry Pi 4 managed block
+MACHINE = "raspberrypi4-64"
+DL_DIR ?= "/cache/downloads"
+SSTATE_DIR ?= "/cache/sstate-cache"
+IMAGE_FSTYPES:append = " wic.bz2"
+# END yocto-docker-env Raspberry Pi 4 managed block

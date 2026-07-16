@@ -1,0 +1,46 @@
+schema_version: 1
+package_version: 1.1.6
+purpose: GitHub Copilot and successor-developer handoff knowledge
+language_policy: Japanese explanations with technical identifiers preserved
+canonical_precedence:
+  - implementation_and_tests
+  - VERSION
+  - config/repositories.lock.env
+  - config/local.conf.managed
+  - config/local.conf.rpi4.managed
+  - VALIDATION_REPORT.md
+  - copilot-knowledge
+  - docs
+  - historical_reports
+entrypoints:
+  human_and_agent: copilot-knowledge/00_MOC.md
+  copilot_repository_instruction: .github/copilot-instructions.md
+  agent_instruction: AGENTS.md
+  validation: make validate
+documents:
+  - path: copilot-knowledge/01_SCOPE_AND_REQUIREMENTS.md
+    topic: requirements
+  - path: copilot-knowledge/02_ARCHITECTURE_AND_DATAFLOW.md
+    topic: architecture
+  - path: copilot-knowledge/03_DESIGN_DECISIONS.md
+    topic: design_decisions
+  - path: copilot-knowledge/04_BUILD_TEST_AND_OPERATIONS.md
+    topic: build_test_operations
+  - path: copilot-knowledge/05_VALIDATED_BASELINE.md
+    topic: validated_baseline
+  - path: copilot-knowledge/06_CHANGE_RULES_AND_ACCEPTANCE.md
+    topic: change_rules
+  - path: copilot-knowledge/07_KNOWN_LIMITATIONS_AND_OPEN_ITEMS.md
+    topic: known_limitations
+  - path: copilot-knowledge/08_TASK_HANDOFF_TEMPLATE.md
+    topic: task_template
+critical_invariants:
+  - fixed_non_root_yocto_user
+  - exact_repository_commit_locks
+  - managed_local_conf_templates_are_canonical
+  - qemu_and_rpi4_build_directories_are_separate
+  - walkthrough_operator_isolation
+  - no_physical_media_write_in_normal_compose
+  - no_unexecuted_test_claimed_as_pass
+minimum_validation:
+  - make validate
