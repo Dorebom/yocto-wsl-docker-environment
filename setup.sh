@@ -8,6 +8,7 @@ SKIP_CLONE=0
 SKIP_BUILD=0
 SKIP_INIT_BUILD=0
 NO_CACHE=0
+QEMU_BUILD_PROFILE="qemu-default"
 
 usage() {
   cat <<USAGE
@@ -21,6 +22,7 @@ Options:
   --skip-build              Do not build Docker image
   --skip-init-build         Do not initialize build directories
   --no-cache                Rebuild Docker image without Docker layer cache
+  --qemu-profile PROFILE    qemu-default (default) or l2a-systemd
   -h, --help                Show this help
 USAGE
 }
@@ -33,11 +35,21 @@ while (($#)); do
     --skip-build) SKIP_BUILD=1 ;;
     --skip-init-build) SKIP_INIT_BUILD=1 ;;
     --no-cache) NO_CACHE=1 ;;
+    --qemu-profile)
+      shift
+      (($#)) || { printf 'Missing value for --qemu-profile\n' >&2; exit 64; }
+      QEMU_BUILD_PROFILE="$1"
+      ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 64 ;;
   esac
   shift
 done
+
+# shellcheck disable=SC1091
+source "${ROOT}/scripts/lib.sh"
+validate_build_profile "${QEMU_BUILD_PROFILE}"
+QEMU_BUILD_DIR="$(build_profile_default_dir "${QEMU_BUILD_PROFILE}")"
 
 "${ROOT}/scripts/init-directories.sh"
 "${ROOT}/scripts/verify-host.sh" "$([[ "${WITH_RPI4}" == "1" ]] && echo walkthrough || echo qemu)"
@@ -57,10 +69,13 @@ fi
 "${ROOT}/scripts/verify-container.sh"
 
 if (( SKIP_INIT_BUILD == 0 )); then
-  "${ROOT}/scripts/init-build-qemu.sh"
+  BUILD_PROFILE="${QEMU_BUILD_PROFILE}" BUILD_DIR="${QEMU_BUILD_DIR}" "${ROOT}/scripts/init-build-qemu.sh"
   if (( WITH_RPI4 == 1 )); then "${ROOT}/scripts/init-build-rpi4.sh"; fi
 fi
-if (( WITH_META == 1 )); then "${ROOT}/scripts/add-meta-openembedded-layers.sh"; fi
+if (( WITH_META == 1 )); then BUILD_DIR="${QEMU_BUILD_DIR}" "${ROOT}/scripts/add-meta-openembedded-layers.sh"; fi
+
+printf '\nVersion / environment fingerprint after setup:\n'
+"${ROOT}/scripts/version-fingerprint.sh" || true
 
 cat <<DONE
 
@@ -69,8 +84,14 @@ Setup completed.
 Enter normal build container:
   ./scripts/enter-container.sh
 
+QEMU build profile:
+  ${QEMU_BUILD_PROFILE} (${QEMU_BUILD_DIR})
+
+Verify QEMU build profile:
+  BUILD_PROFILE=${QEMU_BUILD_PROFILE} BUILD_DIR=${QEMU_BUILD_DIR} ./scripts/verify-build-profile.sh
+
 Build qemux86-64:
-  ./scripts/build-qemu.sh core-image-minimal
+  BUILD_DIR=${QEMU_BUILD_DIR} ./scripts/build-qemu.sh core-image-minimal
 DONE
 
 if (( WITH_RPI4 == 1 )); then

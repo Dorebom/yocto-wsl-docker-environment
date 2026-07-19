@@ -9,6 +9,7 @@ case "${PROFILE}" in
 esac
 
 for cmd in docker git realpath lsblk ip getent; do require_command "${cmd}"; done
+verify_host_python 1
 if command -v lsusb >/dev/null 2>&1; then
   log "lsusb is available"
 else

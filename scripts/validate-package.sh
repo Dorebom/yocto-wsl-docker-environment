@@ -2,20 +2,32 @@
 set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
-for cmd in bash python3 find sha256sum; do
+for cmd in bash find sha256sum; do
   require_command "${cmd}"
 done
-python3 -c 'import yaml' >/dev/null 2>&1 || \
-  die "Python module 'yaml' is required. Install it with: sudo apt install python3-yaml"
 
+HOST_PYTHON="$(resolve_host_python)"
+verify_host_python 1
+
+# Validate only repository-owned shell sources. Runtime/build trees under
+# workspace/, cache/, artifacts/, and walkthrough/runs/ may contain upstream
+# files named *.sh that are not Bash scripts and must never be linted here.
 failed=0
+repository_shell_roots=(
+  "${PROJECT_ROOT}/setup.sh"
+)
+
+for file in "${repository_shell_roots[@]}"; do
+  bash -n "$file" || failed=1
+done
+
 while IFS= read -r -d '' file; do
   bash -n "$file" || failed=1
-done < <(find "${PROJECT_ROOT}" -type f -name '*.sh' -print0)
+done < <(find "${PROJECT_ROOT}/scripts" -type f -name '*.sh' -print0)
 
-python3 "${PROJECT_ROOT}/tests/test_layout.py"
+"${HOST_PYTHON}" "${PROJECT_ROOT}/tests/test_layout.py"
 
-python3 - "${PROJECT_ROOT}/docker/compose.yaml" <<'PYCODE'
+"${HOST_PYTHON}" - "${PROJECT_ROOT}/docker/compose.yaml" <<'PYCODE'
 from pathlib import Path
 import sys, yaml
 data = yaml.safe_load(Path(sys.argv[1]).read_text(encoding="utf-8"))

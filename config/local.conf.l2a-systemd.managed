@@ -1,0 +1,8 @@
+# BEGIN yocto-docker-env build-profile l2a-systemd managed block
+# BUILD_PROFILE = "l2a-systemd"
+MACHINE ??= "qemux86-64"
+DL_DIR ?= "/cache/downloads"
+SSTATE_DIR ?= "/cache/sstate-cache"
+# Level 2A systemd integration verification requires an actual systemd distro.
+INIT_MANAGER = "systemd"
+# END yocto-docker-env build-profile l2a-systemd managed block

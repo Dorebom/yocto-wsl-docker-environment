@@ -20,9 +20,11 @@
 | `verify-container.sh` | Container環境検証 | 起動済みService | 画面出力のみ |
 | `enter-container.sh` | 通常Containerへ入る | 起動済みService | interactive shell |
 | `stop-container.sh` | 停止／down | `--down` | Service停止／削除 |
-| `init-build-qemu.sh` | qemu Build Directory初期化 | `BUILD_DIR`, `MACHINE` | `conf/local.conf` managed block |
+| `init-build-qemu.sh` | qemu Build Directory初期化 | `BUILD_PROFILE`, `BUILD_DIR`, `MACHINE` | Profile別`conf/local.conf` managed block + preflight |
+| `init-build-l2a-systemd.sh` | Level 2A systemd Profile初期化 | `BUILD_DIR`, `MACHINE` | `/work/build-l2a-live` |
+| `verify-build-profile.sh` | Build Profile実効値検証 | `BUILD_PROFILE`, `BUILD_DIR`, `MACHINE` | PASS/FAIL + 実効値 |
 | `add-meta-openembedded-layers.sh` | common Layer登録 | `BUILD_DIR` | `bblayers.conf` |
-| `build-qemu.sh` | qemu target BitBake | target, `BUILD_DIR` | deploy artifacts, log |
+| `build-qemu.sh` | qemu target BitBake | target, `BUILD_DIR`, `MACHINE` | Profile自動preflight後にdeploy artifacts/log |
 | `run-qemu.sh` | QEMU起動 | `BUILD_DIR`,`MACHINE`,`IMAGE` | interactive QEMU |
 | `init-build-rpi4.sh` | RPi4 Build Directory初期化 | fixed repositories | `build-rpi4/conf` |
 | `build-rpi4.sh` | RPi4 target BitBake | target | deploy artifacts, log |
@@ -33,7 +35,9 @@
 | `verify-walkthrough-operator.sh` | 隔離状態検証 | 起動済みOperator | test output |
 | `enter-walkthrough-operator.sh` | Operator containerへ入る | 起動済みOperator | interactive shell |
 | `stop-walkthrough-operator.sh` | Operator停止・削除 | — | container削除 |
-| `status.sh` | 状態・容量の一覧 | — | 画面出力 |
+| `init-evidence.sh` | Run固有Evidence初期化 | `--scope`, `--run-id`, `--reuse`, `--shell` | `artifacts/evidence/<RUN_ID>` または `/work/evidence/<RUN_ID>` |
+| `status.sh` | Fingerprint・Evidence・状態・容量の一覧 | — | 画面出力 |
+| `version-fingerprint.sh` | Version / environment identity収集 | `--machine` | Package/Git/Docker/Poky/Profile fingerprint |
 | `validate-package.sh` | パッケージ静的検証 | Docker任意 | validation output |
 
 ---
@@ -344,11 +348,21 @@ bind mountされたHost dataは残ります。
 
 表示:
 
+- Version / environment fingerprint（Package Manifest、Git、Docker image、Poky、Build Profile）
 - 通常／Walkthrough Service状態
 - Repository検証結果
 - Workspace／Cache／Artifact／Walkthrough容量
 
 これは一覧確認用であり、厳密なCI判定には個別Verifierを使ってください。
+
+### `version-fingerprint.sh`
+
+```bash
+./scripts/version-fingerprint.sh
+./scripts/version-fingerprint.sh --machine
+```
+
+同一`VERSION`内の修正差分も識別できるよう`MANIFEST.sha256`のSHA-256を含めます。Git checkoutではProject commit/dirty、Docker利用時はimage ID、Poky clone済みならactual revision、既知Build DirectoryではProfile marker/Machine/configured Init Managerを収集します。未取得項目は`unavailable`/`missing`/`not-running`として明示し、情報不足を別Versionと誤認しないようにします。
 
 ---
 
@@ -356,25 +370,47 @@ bind mountされたHost dataは残ります。
 
 ### `init-build-qemu.sh`
 
-`config/local.conf.managed`を正本として読み込み、`MACHINE`環境変数だけを実行時に反映します。既存の旧Version managed blockは置換されます。
-
-
-**目的**  
-Build Directoryを作成し、managed blockへ`MACHINE`, `DL_DIR`, `SSTATE_DIR`を設定します。
+Build Profileを選択してqemux86-64 Build Directoryを初期化します。既定は`qemu-default`です。Profile templateは`config/`を正本とし、旧managed blockまたは別Profileのmanaged blockを除去してから選択Profileを再描画します。ユーザーがmanaged block外へ追加した設定は保持します。
 
 ```bash
+# 従来互換
 ./scripts/init-build-qemu.sh
+
+# Level 2A systemd integration
+BUILD_PROFILE=l2a-systemd ./scripts/init-build-qemu.sh
 ```
 
-環境変数:
+環境変数：
 
 ```bash
-BUILD_DIR=/work/build-qemu-test \
-MACHINE=qemux86-64 \
-./scripts/init-build-qemu.sh
+BUILD_PROFILE=qemu-default|l2a-systemd
+BUILD_DIR=/work/build-qemu-test
+MACHINE=qemux86-64
 ```
 
-既存managed blockだけを置換し、他の`local.conf`設定を保持します。
+Default Build Directory：
+
+- `qemu-default` → `/work/build-qemu`
+- `l2a-systemd` → `/work/build-l2a-live`
+
+初期化後に`verify-build-profile.py`を実行します。`l2a-systemd`では`INIT_MANAGER=systemd`かつ`DISTRO_FEATURES`に`systemd`/`usrmerge`がなければFAILします。
+
+### `init-build-l2a-systemd.sh`
+
+Level 2A用の安全なshortcutです。`BUILD_PROFILE=l2a-systemd`と既定`BUILD_DIR=/work/build-l2a-live`を設定して`init-build-qemu.sh`へ委譲します。
+
+```bash
+./scripts/init-build-l2a-systemd.sh
+```
+
+### `verify-build-profile.sh`
+
+既存Build Directoryのprofile markerとBitBake実効値を再検証します。
+
+```bash
+BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live \
+  ./scripts/verify-build-profile.sh
+```
 
 ---
 
@@ -714,6 +750,14 @@ Operator Serviceを停止し、Containerを削除します。Run固有Host data�
 
 ## 9. 検証
 
+### `verify-host-python.sh`
+
+```bash
+./scripts/verify-host-python.sh
+```
+
+Host側で使用するPythonをdeterministicに確認します。既定はUbuntu/WSLの`/usr/bin/python3`です。PATHに`pyenv` shimやvenvの`python3`が先に存在しても自動採用せず、差異をWarning表示します。明示的に変更する場合のみ`YOCTO_HOST_PYTHON`を設定します。PyYAMLも**選択された同じInterpreter**でimportできることを確認します。
+
 ### `validate-package.sh`
 
 **Host依存Package**
@@ -721,6 +765,8 @@ Operator Serviceを停止し、Containerを削除します。Run固有Host data�
 ```bash
 sudo apt install -y python3 python3-yaml coreutils
 ```
+
+`validate-package.sh`は`resolve_host_python`で決定したInterpreterを`tests/test_layout.py`とCompose YAML parseの両方に使用します。`apt install python3-yaml`とPATH上の別Pythonが食い違う問題を防ぎます。
 
 `make validate`を入口にする場合は、追加で`make`が必要です。Dockerは任意で、未導入または停止中ならCompose runtime検証だけをskipします。
 
@@ -781,3 +827,34 @@ RUN_ID="human-walkthrough-$(date +%Y%m%d-%H%M%S)"
 ./scripts/start-walkthrough-operator.sh
 ./scripts/enter-walkthrough-operator.sh
 ```
+
+## `init-evidence.sh`
+
+通常Build／Live Gate用のRun固有Evidenceを共通初期化します。
+
+```bash
+./scripts/init-evidence.sh --scope l2a-agt-live
+```
+
+主なOption：
+
+- `--scope NAME`: 自動Run IDの用途prefix
+- `--run-id ID`: Run IDを明示
+- `--root PATH`: Evidence rootを明示override
+- `--reuse`: 既存Runを意図的に継続
+- `--machine`: `key=value`出力
+- `--shell`: Automationが終了status確認後に読み込むための`export`文を出力
+- `--exec-shell`: 初期化済み`RUN_ID`/`EVID`をexportした子Bashを開始
+
+既定保存先：
+
+```text
+Host      : artifacts/evidence/<RUN_ID>
+Container : /work/evidence/<RUN_ID>
+```
+
+初期化時にwrite/read/delete probeを実施し、`00_run_environment.env`を生成します。Host実行時は`01_version_fingerprint.env`も生成します。Environment全体は保存せず、secret/tokenを自動収集しません。
+
+既存Run IDは既定でFAILします。同一Runの継続が明確な場合だけ`--reuse`を使います。
+
+通常は`./scripts/enter-container.sh --evidence-scope <scope>`を使うと、Host初期化とContainerへの`RUN_ID`/`EVID=/work/evidence/<RUN_ID>`引継ぎを1コマンドで行えます。すでにContainer内にいる場合は`/opt/yocto-env/scripts/init-evidence.sh --scope <scope> --exec-shell`を使用します。

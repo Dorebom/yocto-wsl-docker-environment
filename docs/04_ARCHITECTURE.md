@@ -12,7 +12,8 @@ Windows 11
       │  ├─ poky/                 pinned, shared source
       │  ├─ meta-openembedded/    pinned, shared source
       │  ├─ meta-raspberrypi/     pinned, shared source
-      │  ├─ build-qemu/
+      │  ├─ build-qemu/             qemu-default
+      │  ├─ build-l2a-live/         l2a-systemd
       │  └─ build-rpi4/
       ├─ cache/
       │  ├─ downloads/
@@ -71,3 +72,12 @@ Independent Operatorが過去のAgent Evidenceや検証結果を閲覧できな�
 ## 物理媒体の安全境界
 
 どのサービスにもprivileged権限を与えず、Hostの全deviceもmountしません。イメージ書き込みは通常ビルドProfileの外で実施し、別途Authority判断を必要とします。
+
+## Build Profile境界
+
+qemux86-64でも、評価目的によりBuild Directoryとinit policyを分離します。
+
+- `qemu-default`: `/work/build-qemu`。Poky/Distro既定のinit policyを保持するgeneric QEMU baseline。
+- `l2a-systemd`: `/work/build-l2a-live`。`INIT_MANAGER = "systemd"`をmanaged configで固定し、systemd integration Live Gate専用。
+
+Profileは`config/local.conf*.managed`を正本とし、`init-build-qemu.sh`が選択Profileのmanaged blockだけを`local.conf`へ描画します。Profile切替時は旧managed blockを除去してから再描画するため、`INIT_MANAGER`等のProfile設定を残留させません。Agentが任意に`local.conf`を製品SoTとして変更する設計ではありません。

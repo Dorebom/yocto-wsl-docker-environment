@@ -21,6 +21,7 @@
 - Agent read-only検証でAgent sourceを書き換えない
 - 実行していないValidationをPASSと書かない
 - Secret、token、private keyを追加しない
+- 通常Live GateのEvidenceは`init-evidence.sh`でRun単位に初期化し、未定義`EVID`や異なるRunのEvidence混在を許容しない
 
 ## 3. Coding Rules
 
@@ -72,3 +73,7 @@ Runtime behaviorを変更しない小規模な誤字修正でも、配布ZIPを�
 - Broken local Markdown linkがない
 - `MANIFEST.sha256`が現行内容と一致する
 - Diffに不要なgenerated file、cache、secretがない
+
+## Environment Identity Acceptance
+
+環境差異が原因候補となる変更・障害では、`ENVIRONMENT_FINGERPRINT_SHA256`だけでなく、その構成key/valueも保存してください。Fingerprint SHAだけが一致しない場合は、Package Manifest、Git、Docker image、Poky、Build Profileのどの項目が異なるかを比較してから原因を判断します。

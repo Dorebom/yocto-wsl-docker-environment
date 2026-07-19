@@ -83,3 +83,8 @@ Windows 11のWSL2上にあるLinux filesystemからDockerを利用し、Yocto Pr
 - Hardware固有Boot成功の保証
 - Docker base imageおよびUbuntu apt packageのbit-for-bit固定
 - Agent sourceの自動修正
+
+
+## Host Python requirement
+
+Host-side validation uses a deterministic interpreter policy: default `/usr/bin/python3`, explicit override only via `YOCTO_HOST_PYTHON`. PATH/pyenv shims must not silently change the interpreter used for PyYAML-dependent validation.

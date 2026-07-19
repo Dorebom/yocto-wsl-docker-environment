@@ -1,5 +1,5 @@
-.PHONY: setup setup-rpi4 verify start stop enter status build-qemu run-qemu build-rpi4 \
-        build-walkthrough start-walkthrough enter-walkthrough stop-walkthrough validate
+.PHONY: setup setup-rpi4 verify verify-host-python fingerprint evidence-init start stop enter status build-qemu run-qemu build-rpi4 \
+        init-l2a-systemd verify-l2a-systemd build-walkthrough start-walkthrough enter-walkthrough stop-walkthrough validate
 
 setup:
 	./setup.sh
@@ -10,6 +10,15 @@ setup-rpi4:
 verify:
 	./scripts/verify-host.sh qemu
 	./scripts/verify-container.sh
+
+verify-host-python:
+	./scripts/verify-host-python.sh
+
+fingerprint:
+	./scripts/version-fingerprint.sh
+
+evidence-init:
+	./scripts/init-evidence.sh --scope manual
 
 start:
 	./scripts/start-container.sh
@@ -28,6 +37,12 @@ build-qemu:
 
 run-qemu:
 	./scripts/run-qemu.sh
+
+init-l2a-systemd:
+	./scripts/init-build-l2a-systemd.sh
+
+verify-l2a-systemd:
+	BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live ./scripts/verify-build-profile.sh
 
 build-rpi4:
 	./scripts/build-rpi4.sh core-image-minimal

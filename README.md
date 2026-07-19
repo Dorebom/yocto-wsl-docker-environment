@@ -2,7 +2,7 @@
 
 Windows 11のWSL2上でDockerを使用し、Yocto Project Scarthgapを再現可能にビルドする環境です。
 
-**Version 1.1.6**では、v1.1.5のRuntime互換を維持しながら、GitHub Copilotへ仕様・設計・評価済みKnowledgeを引き継ぐための`copilot-knowledge/`、Repository instruction、Agent instructionを追加しました。
+**Version 1.1.6**を基準に、GitHub Copilot向けKnowledgeに加えてP0のValidator Scope／Build Profile分離、P1のHost Python deterministic化／Version fingerprintを反映しています。既定の`qemu-default`は従来の`/work/build-qemu`互換を維持し、systemd Live評価は独立した`l2a-systemd` Profileで実施します。
 
 
 ## ドキュメント入口
@@ -12,7 +12,7 @@ Windows 11のWSL2上でDockerを使用し、Yocto Project Scarthgapを再現可�
 - [docs/00_MOC.md](docs/00_MOC.md) — 全体構成と目的別ナビゲーション
 - [docs/01_QUICKSTART.md](docs/01_QUICKSTART.md) — 初回構築の最短手順
 - [docs/02_WORKFLOWS.md](docs/02_WORKFLOWS.md) — qemu／RPi4／Agent／Walkthroughの一連の流れ
-- [docs/06_SCRIPTS_REFERENCE.md](docs/06_SCRIPTS_REFERENCE.md) — 全29スクリプトの目的、引数、例、生成物
+- [docs/06_SCRIPTS_REFERENCE.md](docs/06_SCRIPTS_REFERENCE.md) — 全スクリプトの目的、引数、例、生成物
 - [scripts/README.md](scripts/README.md) — scriptsフォルダ内の早見表
 - [copilot-knowledge/00_MOC.md](copilot-knowledge/00_MOC.md) — Copilot／後任開発者向けの仕様・設計・評価済みKnowledge
 
@@ -22,6 +22,8 @@ Windows 11のWSL2上でDockerを使用し、Yocto Project Scarthgapを再現可�
 - `DL_DIR`、`SSTATE_DIR`、Evidenceの永続化
 - Poky、meta-openembedded、meta-raspberrypiをexact commitへ固定
 - qemux86-64と`raspberrypi4-64`のBuild Directoryを分離
+- `qemu-default` / `l2a-systemd` Build Profileを分離し、systemd Live評価の前提を明示
+- Version fingerprintでPackage Manifest / Git / Docker image / Poky / Build Profileの世代差を即時可視化
 - Build Operator Agentを変更しないread-only互換検証
 - Independent Operator専用Compose Profile
 - OperatorからAgent、Verification、過去Evidenceを非表示
@@ -38,6 +40,15 @@ Host側のパッケージ静的検証には、`make`、Python 3、PyYAML、`sha2
 sudo apt update
 sudo apt install -y make python3 python3-yaml coreutils
 ```
+
+Host側の検証PythonはPATH上の`python3`ではなく、既定でUbuntu/WSLの`/usr/bin/python3`を使用します。`pyenv`やvenvを意図的に使う場合だけ、次のように明示します。
+
+```bash
+export YOCTO_HOST_PYTHON="$HOME/.pyenv/versions/3.12.6/bin/python3"
+./scripts/verify-host-python.sh
+```
+
+`python3-yaml`を`apt`で導入した場合は通常`/usr/bin/python3`側に入るため、既定policyのまま使用してください。
 
 WSL Linux filesystem上へ展開します。`/mnt/c`やOneDrive配下は避けます。
 
@@ -61,7 +72,40 @@ Evidenceはホスト側の次へ統一して保存されます。
 artifacts/evidence/  <->  /work/evidence
 ```
 
-## 3. Raspberry Pi 4環境
+Live Gateや障害調査を開始する前に、共通Evidence initializerでRunを作成します。
+
+```bash
+./scripts/enter-container.sh --evidence-scope l2a-agt-live
+```
+
+`enter-container.sh`は初期化済み`RUN_ID`をContainerへ引き継ぎ、Container側では同じRunを`/work/evidence/<RUN_ID>`として`EVID`へ設定します。すでにContainer内にいる場合は次を使用します。
+
+```bash
+/opt/yocto-env/scripts/init-evidence.sh --scope l2a-agt-live --exec-shell
+```
+
+initializerはRun directory作成、書込みprobe、`00_run_environment.env`、Host実行時の`01_version_fingerprint.env`を共通生成し、既存Run IDの暗黙再利用を拒否します。
+
+## 3. Level 2A systemd Build Profile
+
+systemd serviceのPackage/Image/QEMU評価には、genericな`qemu-default`ではなく`l2a-systemd`を使用します。
+
+```bash
+./scripts/init-build-l2a-systemd.sh
+BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live \
+  ./scripts/verify-build-profile.sh
+```
+
+`l2a-systemd`は`INIT_MANAGER = "systemd"`をmanaged configとして適用し、初期化直後に実効`INIT_MANAGER`と`DISTRO_FEATURES`を検証します。既存のLevel 1用`build-qemu`は変更しません。
+
+Build Profile一覧：
+
+| Profile | Default Build Directory | Init policy | 用途 |
+|---|---|---|---|
+| `qemu-default` | `/work/build-qemu` | Poky/Distro既定値 | Level 1 / generic QEMU |
+| `l2a-systemd` | `/work/build-l2a-live` | `INIT_MANAGER = "systemd"` | Level 2A systemd integration Live Gate |
+
+## 4. Raspberry Pi 4環境
 
 固定済みのmeta-openembeddedとmeta-raspberrypiを含めて準備します。
 
@@ -90,7 +134,7 @@ workspace/build-rpi4/tmp/deploy/images/raspberrypi4-64/
 
 この環境はイメージ生成までを担当します。通常Composeへ`privileged`やホスト全`/dev`のmountは追加しません。
 
-## 4. Repository固定
+## 5. Repository固定
 
 固定値は次にあります。
 
@@ -109,7 +153,7 @@ config/repositories.lock.env
 
 既存Repositoryが異なるcommitまたはdirty状態の場合、検証は停止します。lock更新は成果物改訂としてレビューしてください。
 
-## 5. Build Operator Agent
+## 6. Build Operator Agent
 
 最新のAgent成果物を次へ展開します。
 
@@ -132,9 +176,9 @@ create_qemu_full_e2e_request.sh
 run_build_operator_full_e2e.py
 ```
 
-## 6. Independent Human Walkthrough
+## 7. Independent Human Walkthrough
 
-### 6.1 Run準備
+### 7.1 Run準備
 
 Repositoryを準備します。
 
@@ -154,7 +198,7 @@ RUN_ID="human-walkthrough-$(date +%Y%m%d-%H%M%S)"
 
 Run IDは再利用できません。
 
-### 6.2 Operator Image起動
+### 7.2 Operator Image起動
 
 ```bash
 ./scripts/build-walkthrough-container.sh
@@ -183,7 +227,7 @@ walkthrough/runs/<run-id>/
 └── evidence/
 ```
 
-## 7. リソース基準
+## 8. リソース基準
 
 | Profile | RAM | 空き容量 |
 |---|---:|---:|
@@ -199,7 +243,7 @@ walkthrough/runs/<run-id>/
 
 不足時は警告します。開始可否はWalkthroughのAssessorが判断します。
 
-## 8. 日常操作
+## 9. 日常操作
 
 ```bash
 make status
@@ -218,7 +262,7 @@ make stop-walkthrough
 make validate
 ```
 
-## 9. 安全境界
+## 10. 安全境界
 
 - 通常コンテナ：開発・ビルド・Agent Live試験用
 - Operatorコンテナ：Independent Walkthrough用
@@ -228,7 +272,7 @@ make validate
 - Agent、Verification、過去EvidenceをOperatorへmountしない
 
 
-## 10. GitHub Copilotへの開発引継ぎ
+## 11. GitHub Copilotへの開発引継ぎ
 
 Copilot／coding agentは次を入口として使用します。
 

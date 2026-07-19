@@ -7,6 +7,7 @@
 | Package Version | `1.1.6` |
 | Yocto series | `scarthgap` |
 | Normal Machine | `qemux86-64` |
+| QEMU Build Profiles | `qemu-default`, `l2a-systemd` |
 | Raspberry Pi Machine | `raspberrypi4-64` |
 | Container base | `ubuntu:24.04` |
 | Normal service | `yocto-build` |
@@ -26,18 +27,20 @@ v1.1.6のPackage静的Validationで次を実行し、PASSを確認しました�
 - Repository lock format
 - Version／Knowledge index同期
 - Copilot instruction set presence
-- qemux86-64 managed config source
+- qemux86-64 Build Profile source／legacy migration／profile switch regression
+- `l2a-systemd` effective preflight positive/negative regression
 - effective `.env` keys only
 - Walkthrough relative／empty Manifest behavior
 - Walkthrough Operator isolation policy
 - Documentation numbering、MOC、local links
 - Package Manifest verification
+- Version / environment fingerprintのmachine-readable key、Manifest hash、Poky pin同期
 
 正式な結果はRepository rootの`VALIDATION_REPORT.md`を正本とします。
 
 ## 3. Current Package Runtime Validation Boundary
 
-v1.1.6追加はKnowledge／Instruction／Validation拡張であり、意図的なRuntime behavior変更はありません。
+現行Packageはv1.1.6を基準に、P0修正としてValidator Scope分離とBuild Profile導入を含みます。既定`qemu-default`は従来の`/work/build-qemu`挙動を維持し、追加`l2a-systemd`のみ`INIT_MANAGER = "systemd"`を明示します。Package生成環境ではBuild Profileの静的・mocked preflight regressionまでを実行し、実Docker/BitBake Live再認定は別途必要です。
 
 Package生成環境でDocker daemon、network clone、BitBake cache、QEMU runtime、Raspberry Pi hardware、physical mediaが利用できない場合、次を現行版の新規PASSとして主張してはいけません。
 
@@ -55,3 +58,17 @@ Package生成環境でDocker daemon、network clone、BitBake cache、QEMU runti
 ## 4. Acceptance Interpretation
 
 静的Validation PASSは、Package構造、設計Invariant、Document link、Configuration relationshipが整合していることを示します。Yocto Build成功やHardware動作を数学的に含意するものではありません。
+## 5. Version / Environment Fingerprint
+
+`./scripts/version-fingerprint.sh`を環境識別のread-only entrypointとします。最低限、次を同時に記録します。
+
+- `PACKAGE_VERSION`
+- `PACKAGE_MANIFEST_SHA256`（同じVersion番号内の修正差分識別）
+- Project Git commit / dirty（Git checkout時）
+- Docker image reference / image ID / running container image ID（取得可能時）
+- Poky expected / actual revision / dirty
+- `qemu-default` / `l2a-systemd` Build Profile marker / Machine / configured Init Manager
+- `ENVIRONMENT_FINGERPRINT_SHA256`
+
+Version番号だけを根拠に「同じ環境」と判断してはいけません。Live Gate、障害解析、handoffではfingerprintをEvidenceに含めます。
+

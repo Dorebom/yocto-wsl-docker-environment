@@ -50,7 +50,7 @@ Windows 11
 | Repositoryを固定管理 | [Repository Lock](05_REPOSITORY_LOCK.md) | `./scripts/verify-repositories.sh` |
 | Agent互換性確認 | [Build Operator Agent](07_BUILD_OPERATOR_AGENT_TRIAL.md) | `./scripts/verify-agent-readonly.sh` |
 | 独立Walkthrough | [Walkthrough Operator](08_WALKTHROUGH_OPERATOR.md) | `./scripts/prepare-walkthrough-run.sh` |
-| 容量・状態確認 | [運用・データ管理](03_OPERATIONS_AND_DATA.md) | `./scripts/status.sh` |
+| Version・環境識別／容量・状態確認 | [運用・データ管理](03_OPERATIONS_AND_DATA.md) | `./scripts/status.sh` / `./scripts/version-fingerprint.sh` |
 | エラー調査 | [トラブルシューティング](09_TROUBLESHOOTING.md) | 症状別 |
 | 各スクリプトの引数確認 | [scripts完全リファレンス](06_SCRIPTS_REFERENCE.md) | — |
 | Copilotへ開発引継ぎ | [Copilot Knowledge MOC](../copilot-knowledge/00_MOC.md) | `make validate` |
@@ -161,6 +161,9 @@ QEMUまたは実機工程
 # 日常ビルド
 ./scripts/build-qemu.sh core-image-minimal
 ./scripts/build-rpi4.sh core-image-minimal
+
+# Live Gate用Evidenceを初期化してContainerへ入る
+./scripts/enter-container.sh --evidence-scope l2a-agt-live
 
 # QEMU起動
 ./scripts/run-qemu.sh

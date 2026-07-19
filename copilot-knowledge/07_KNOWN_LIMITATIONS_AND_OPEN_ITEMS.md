@@ -14,6 +14,8 @@
 | KL-008 | OPEN_ITEM | KVM exampleはHost group mapping等の追加調整が必要な場合がある | 環境依存でQEMU accelerationが使えないことがある |
 | KL-009 | OPEN_ITEM | Build target文字列を一部Log file名へ利用する | 非標準target名ではsanitize強化余地がある |
 | KL-010 | OPEN_ITEM | Historical reportがRepository rootに残る | 現行正本との混同を避ける必要がある |
+| KL-011 | NOT_EXECUTED | `l2a-systemd` Build Profileの実Docker/BitBake Live再認定はPackage生成環境では未実行 | WSL実環境で`verify-build-profile.sh`→Recipe/Image/QEMU Gateを実行して閉じる |
+| KL-012 | DESIGN_CONSTRAINT | Version fingerprintのBuild Profile情報は`local.conf`のconfigured stateをread-only収集する | 実効BitBake値の合否は`verify-build-profile.sh`で別途検証する |
 
 ## Open Item Handling
 

@@ -1,5 +1,8 @@
-# BEGIN yocto-docker-env qemux86-64 managed block
+# BEGIN yocto-docker-env build-profile qemu-default managed block
+# BUILD_PROFILE = "qemu-default"
 MACHINE ??= "qemux86-64"
 DL_DIR ?= "/cache/downloads"
 SSTATE_DIR ?= "/cache/sstate-cache"
-# END yocto-docker-env qemux86-64 managed block
+# qemu-default intentionally preserves the Poky/Distro default init policy.
+# Use BUILD_PROFILE=l2a-systemd when systemd integration must be validated.
+# END yocto-docker-env build-profile qemu-default managed block

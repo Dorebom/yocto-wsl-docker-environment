@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+HOST_PYTHON="$(resolve_host_python)"
 
 RUN_ID="${1:-}"
 MATERIALS_SOURCE="${2:-}"
@@ -46,7 +47,7 @@ ENVFILE
 
 ENV_FILE="${DOCKER_DIR}/.env"
 [[ -f "${ENV_FILE}" ]] || die "docker/.env missing. Run scripts/init-directories.sh."
-python3 - "${ENV_FILE}" "${RUN_ID}" <<'PYCODE'
+"${HOST_PYTHON}" - "${ENV_FILE}" "${RUN_ID}" <<'PYCODE'
 from pathlib import Path
 import sys
 path = Path(sys.argv[1])

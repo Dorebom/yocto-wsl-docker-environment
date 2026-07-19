@@ -7,6 +7,7 @@ canonical_precedence:
   - VERSION
   - config/repositories.lock.env
   - config/local.conf.managed
+  - config/local.conf.l2a-systemd.managed
   - config/local.conf.rpi4.managed
   - VALIDATION_REPORT.md
   - copilot-knowledge
@@ -17,6 +18,8 @@ entrypoints:
   copilot_repository_instruction: .github/copilot-instructions.md
   agent_instruction: AGENTS.md
   validation: make validate
+  environment_fingerprint: scripts/version-fingerprint.sh --machine
+  evidence_init: scripts/init-evidence.sh --scope <scope> --machine
 documents:
   - path: copilot-knowledge/01_SCOPE_AND_REQUIREMENTS.md
     topic: requirements
@@ -39,6 +42,10 @@ critical_invariants:
   - exact_repository_commit_locks
   - managed_local_conf_templates_are_canonical
   - qemu_and_rpi4_build_directories_are_separate
+  - qemu_build_profiles_are_separate_and_preflight_verified
+  - host_python_is_deterministically_selected
+  - environment_identity_is_fingerprinted
+  - evidence_runs_are_isolated_and_preflighted
   - walkthrough_operator_isolation
   - no_physical_media_write_in_normal_compose
   - no_unexecuted_test_claimed_as_pass

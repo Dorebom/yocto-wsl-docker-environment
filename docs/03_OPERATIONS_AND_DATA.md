@@ -31,6 +31,12 @@ Host walkthrough/runs/<id>/evidence            <-> /evidence
 
 このスクリプトはエラーがあっても全体表示を継続し、次を出します。
 
+- Version / environment fingerprint
+- Package Versionと`MANIFEST.sha256`のSHA-256
+- Project Git commit／dirty状態（Git checkout時）
+- Docker image reference／image ID／running container image ID（取得可能時）
+- Poky pinned revision／actual revision／dirty状態
+- `qemu-default`／`l2a-systemd`のBuild Profile marker、Machine、configured Init Manager
 - 通常ServiceとWalkthrough Serviceの状態
 - Repository revision／dirty状態
 - 主要Directoryの使用量
@@ -42,6 +48,23 @@ Host walkthrough/runs/<id>/evidence            <-> /evidence
 ./scripts/verify-container.sh
 ./scripts/verify-repositories.sh
 ```
+
+
+### Version fingerprintだけを取得
+
+```bash
+./scripts/version-fingerprint.sh
+```
+
+機械処理用：
+
+```bash
+./scripts/version-fingerprint.sh --machine
+```
+
+同じ`VERSION`でも修正版の内容が異なるケースを識別できるよう、`MANIFEST.sha256`自体のSHA-256を`PACKAGE_MANIFEST_SHA256`として含めます。Git checkoutではProject commit／dirty、Dockerが利用可能ならimage ID、Pokyがclone済みならactual revisionも含めます。末尾の`ENVIRONMENT_FINGERPRINT_SHA256`は、これらのcanonical key/value全体から生成されます。
+
+障害報告やLive Gate Evidenceには、原則としてこの出力を添付してください。
 
 ## 3. ログ
 
@@ -110,10 +133,41 @@ Build Directoryを削除しても、Sourceと共有Cacheは残ります。
 通常Service:
 
 ```text
-artifacts/evidence/
+Host:      artifacts/evidence/<RUN_ID>/
+Container: /work/evidence/<RUN_ID>/
 ```
 
-Walkthrough環境:
+通常のLive Gateや障害調査では、手作業で`RUN_ID`や`EVID`を組み立てず共通initializerを使います。
+
+```bash
+./scripts/init-evidence.sh --scope l2a-agt-live
+```
+
+初期化時に次を実施します。
+
+- 未指定なら`<scope>-YYYYMMDD-HHMMSS`形式のRun IDを生成
+- Run directoryを新規作成し、既存Run IDの暗黙再利用を拒否
+- write/read/delete probeで保存先とUID/GID/mountを事前確認
+- `00_run_environment.env`へRunの最小Contextを保存
+- Host実行時は`01_version_fingerprint.env`へVersion fingerprintを保存
+- `artifacts/evidence/.latest-run`へ直近Run IDを記録
+- 任意のEnvironment全体はdumpせず、secret/tokenをEvidenceへ混入させない
+
+Hostで初期化後に通常Containerへ入る場合：
+
+```bash
+./scripts/enter-container.sh --evidence-scope l2a-agt-live
+```
+
+`enter-container.sh`は同じ`RUN_ID`をContainerへ渡し、Container内では`EVID=/work/evidence/<RUN_ID>`になります。すでにContainer内にいる場合：
+
+```bash
+/opt/yocto-env/scripts/init-evidence.sh --scope l2a-agt-live --exec-shell
+```
+
+意図的に同じRunを継続するときだけ`--reuse`を指定します。通常は新しいRun IDを作成し、異なる試行のEvidenceを混在させません。
+
+Walkthrough環境はIndependent Operator専用Run treeを維持します。
 
 ```text
 walkthrough/runs/<run-id>/evidence/

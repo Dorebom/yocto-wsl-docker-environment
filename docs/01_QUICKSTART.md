@@ -33,6 +33,27 @@ sudo apt update
 sudo apt install -y make python3 python3-yaml coreutils
 ```
 
+Host Pythonはdeterministicに選択されます。既定は`/usr/bin/python3`で、PATH上の`pyenv` shimは自動採用しません。まず確認します。
+
+```bash
+./scripts/verify-host-python.sh
+```
+
+期待例：
+
+```text
+Host Python selected: /usr/bin/python3 (Python 3.12.x)
+Host PyYAML: 6.x
+Host Python verification: PASS
+```
+
+意図的に別Interpreterを使う場合だけ`YOCTO_HOST_PYTHON`を設定してください。そのInterpreter自身にPyYAMLが必要です。
+
+```bash
+export YOCTO_HOST_PYTHON="$HOME/.pyenv/versions/3.12.6/bin/python3"
+./scripts/verify-host-python.sh
+```
+
 検証はどちらの入口でも同じです。
 
 ```bash
@@ -47,7 +68,26 @@ make validate
 Package validation: PASS
 ```
 
-## 3. qemux86-64最短手順
+
+## 3. Level 2A systemd Live評価用Build Profile
+
+通常の`./setup.sh`は`qemu-default`を使用し、`/work/build-qemu`を維持します。systemd service統合を評価する場合は別Build Directoryを使用します。
+
+```bash
+./scripts/init-build-l2a-systemd.sh
+BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live \
+  ./scripts/verify-build-profile.sh
+```
+
+一括setup時に選択する場合：
+
+```bash
+./setup.sh --qemu-profile l2a-systemd
+```
+
+`l2a-systemd`では`INIT_MANAGER = "systemd"`を適用し、`INIT_MANAGER=systemd`、`DISTRO_FEATURES`内の`systemd`/`usrmerge`を初期化直後に検証します。Level 1の`build-qemu`を流用しないでください。
+
+## 4. qemux86-64最短手順
 
 ```bash
 ./setup.sh
@@ -68,7 +108,7 @@ Package validation: PASS
 
 QEMU終了は、ゲスト上で`poweroff`するか、runqemuの終了キーを使用します。
 
-## 4. Raspberry Pi 4最短手順
+## 5. Raspberry Pi 4最短手順
 
 ```bash
 ./setup.sh --with-rpi4
@@ -84,7 +124,7 @@ find workspace/build-rpi4/tmp/deploy/images/raspberrypi4-64 \
 
 本環境はWIC生成までを担当します。microSD書き込みはWindows Raspberry Pi ImagerまたはAuthority付き専用Deployment環境で行います。
 
-## 5. コンテナ操作
+## 6. コンテナ操作
 
 ```bash
 ./scripts/start-container.sh
@@ -112,7 +152,7 @@ exit
 
 Hostの`workspace/`、`cache/`、`artifacts/`は残ります。
 
-## 6. 状態確認
+## 7. 状態確認
 
 ```bash
 ./scripts/status.sh
@@ -124,7 +164,7 @@ Hostの`workspace/`、`cache/`、`artifacts/`は残ります。
 - Repository lock整合性
 - Workspace、download、sstate、Artifact、Walkthroughの使用量
 
-## 7. meta-openembeddedを後から追加
+## 8. meta-openembeddedを後から追加
 
 初回に`./setup.sh`だけを実行した後で追加する場合:
 
@@ -141,7 +181,7 @@ meta-python
 meta-networking
 ```
 
-## 8. Build Operator Agent
+## 9. Build Operator Agent
 
 Agent成果物を次へ展開します。
 
@@ -157,7 +197,7 @@ read-only互換検証:
 
 この処理はAgent sourceを変更しません。
 
-## 9. Independent Walkthroughの入口
+## 10. Independent Walkthroughの入口
 
 ```bash
 ./setup.sh --with-rpi4
@@ -174,7 +214,7 @@ RUN_ID="human-walkthrough-$(date +%Y%m%d-%H%M%S)"
 
 Run IDは再利用禁止です。詳細は[08_WALKTHROUGH_OPERATOR.md](08_WALKTHROUGH_OPERATOR.md)を参照してください。
 
-## 10. よく使う環境変数
+## 11. よく使う環境変数
 
 ```bash
 # qemuのBuild Directory変更
@@ -192,7 +232,7 @@ FORCE_ENV_REGENERATE=1 ./scripts/init-directories.sh
 
 通常は既定値を使用してください。Walkthrough中のRepository lock overrideは禁止です。
 
-## 11. GitHub Copilotで開発を引き継ぐ
+## 12. GitHub Copilotで開発を引き継ぐ
 
 Repositoryを開いたCopilotは、`.github/copilot-instructions.md`と`AGENTS.md`を入口として使用します。仕様・設計・評価済みKnowledgeの正規入口は次です。
 

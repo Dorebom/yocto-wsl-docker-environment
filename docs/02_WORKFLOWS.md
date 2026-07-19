@@ -66,7 +66,28 @@ BUILD_DIR=/work/build-qemu-experiment \
   ./scripts/build-qemu.sh core-image-minimal
 ```
 
-## 3. Raspberry Pi 4 Build
+## 3. Level 2A systemd integration Build Profile
+
+```bash
+./scripts/init-build-l2a-systemd.sh
+BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live \
+  ./scripts/verify-build-profile.sh
+```
+
+内部の流れ：
+
+```text
+l2a-systemd profile選択
+→ /work/build-l2a-liveを独立初期化
+→ managed local.confへ INIT_MANAGER = "systemd"
+→ bitbake -eで実効値をpreflight
+→ INIT_MANAGER=systemd + DISTRO_FEATURES(systemd, usrmerge)を確認
+→ Level 2A Layer/Recipe/Image Live Gateへ進む
+```
+
+`do_install`成功だけではsystemd UnitのPackage収録を証明できません。Level 2AではProfile確認後にPackage ownership、Image manifest、QEMU runtimeまで評価します。
+
+## 4. Raspberry Pi 4 Build
 
 ```bash
 ./setup.sh --with-rpi4
@@ -96,7 +117,7 @@ bitbake-layers show-layers
 bitbake -e core-image-minimal | grep '^MACHINE='
 ```
 
-## 4. Repository更新候補の評価
+## 5. Repository更新候補の評価
 
 通常運用ではlockを変更しません。更新する場合は別作業として扱います。
 
@@ -115,7 +136,7 @@ bitbake -e core-image-minimal | grep '^MACHINE='
 
 単に`git pull`して既存workspaceを進めないでください。
 
-## 5. Agentのread-only検証
+## 6. Agentのread-only検証
 
 ```bash
 ./scripts/start-container.sh
@@ -127,7 +148,7 @@ bitbake -e core-image-minimal | grep '^MACHINE='
 Full E2Eの実行:
 
 ```bash
-./scripts/enter-container.sh
+./scripts/enter-container.sh --evidence-scope level1-agent-e2e
 cd /work/yocto_level1_canonical_dual_use
 ./create_qemu_full_e2e_request.sh
 REQUEST_FILE="$(ls -1t requests/agent-full-e2e-*.yaml | head -1)"
@@ -138,11 +159,11 @@ python3 run_build_operator_full_e2e.py "${REQUEST_FILE}"
 Evidenceの保存先:
 
 ```text
-Container側: /work/evidence
-Host側:      artifacts/evidence
+Container側: /work/evidence/<RUN_ID>
+Host側:      artifacts/evidence/<RUN_ID>
 ```
 
-## 6. Independent Human Walkthrough
+## 7. Independent Human Walkthrough
 
 ```text
 Repository準備
@@ -184,7 +205,7 @@ Run固有Evidenceの保存先:
 walkthrough/runs/<run-id>/evidence/
 ```
 
-## 7. 日常保守
+## 8. 日常保守
 
 ```bash
 ./scripts/status.sh
@@ -204,7 +225,7 @@ ls -lt artifacts/logs | head
 du -sh workspace cache/downloads cache/sstate-cache artifacts walkthrough
 ```
 
-## 8. 安全な再実行
+## 9. 安全な再実行
 
 - 新しい実験は新しいBuild Directoryを使う。
 - Failure Injectionは対象Recipeだけを`bitbake -c cleanall`する。
