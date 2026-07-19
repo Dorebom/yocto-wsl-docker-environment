@@ -31,6 +31,13 @@ ENVFILE
   log "Generated ${ENV_FILE} with UID=${HOST_UID}, GID=${HOST_GID}"
 else
   log "Preserved existing ${ENV_FILE}"
+  current_image="$(sed -n 's/^YOCTO_IMAGE=//p' "${ENV_FILE}" | tail -1)"
+  current_operator_image="$(sed -n 's/^YOCTO_OPERATOR_IMAGE=//p' "${ENV_FILE}" | tail -1)"
+  expected_suffix="-v${PACKAGE_VERSION}"
+  if [[ -n "${current_image}" && "${current_image}" != *"${expected_suffix}" ]] || \
+     [[ -n "${current_operator_image}" && "${current_operator_image}" != *"${expected_suffix}" ]]; then
+    warn "docker/.env may reference an older release image tag. Current package VERSION=${PACKAGE_VERSION}. Run FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone to regenerate managed image tags."
+  fi
 fi
 
 if [[ "$(id -u)" == "0" ]]; then

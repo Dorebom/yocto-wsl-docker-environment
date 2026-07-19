@@ -1,6 +1,6 @@
 # 01. クイックスタート
 
-この文書は、v1.1.6をWSL2へ展開して最初のBitBakeを実行するまでの最短手順です。全体像は[00_MOC.md](00_MOC.md)、各スクリプトの詳細は[06_SCRIPTS_REFERENCE.md](06_SCRIPTS_REFERENCE.md)を参照してください。
+この文書は、v1.1.7をWSL2へ展開して最初のBitBakeを実行するまでの最短手順です。全体像は[00_MOC.md](00_MOC.md)、各スクリプトの詳細は[06_SCRIPTS_REFERENCE.md](06_SCRIPTS_REFERENCE.md)を参照してください。
 
 ## 1. 前提
 
@@ -18,7 +18,7 @@
 
 ```bash
 cd ~
-unzip yocto_wsl_docker_environment_scarthgap_v1.1.6_copilot_handoff.zip
+unzip yocto_wsl_docker_environment_scarthgap_v1.1.7_copilot_handoff.zip
 cd yocto-docker-env
 ```
 
@@ -69,7 +69,24 @@ Package validation: PASS
 ```
 
 
-## 3. Level 2A systemd Live評価用Build Profile
+## 3. v1.1.6から更新する場合
+
+既存の`docker/.env`は保護のため自動上書きされません。v1.1.6のImage tagを引き継がないよう、現在の`VERSION`からmanaged `.env`を再生成してsetupしてください。
+
+```bash
+FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone
+```
+
+更新後は次で世代を確認します。
+
+```bash
+./scripts/version-fingerprint.sh
+./scripts/status.sh
+```
+
+`PACKAGE_VERSION=1.1.7`と、使用するDocker image referenceの`v1.1.7`を確認してください。
+
+## 4. Level 2A systemd Live評価用Build Profile
 
 通常の`./setup.sh`は`qemu-default`を使用し、`/work/build-qemu`を維持します。systemd service統合を評価する場合は別Build Directoryを使用します。
 
@@ -87,7 +104,7 @@ BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live \
 
 `l2a-systemd`では`INIT_MANAGER = "systemd"`を適用し、`INIT_MANAGER=systemd`、`DISTRO_FEATURES`内の`systemd`/`usrmerge`を初期化直後に検証します。Level 1の`build-qemu`を流用しないでください。
 
-## 4. qemux86-64最短手順
+## 5. qemux86-64最短手順
 
 ```bash
 ./setup.sh
@@ -108,7 +125,7 @@ BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live \
 
 QEMU終了は、ゲスト上で`poweroff`するか、runqemuの終了キーを使用します。
 
-## 5. Raspberry Pi 4最短手順
+## 6. Raspberry Pi 4最短手順
 
 ```bash
 ./setup.sh --with-rpi4
@@ -124,7 +141,7 @@ find workspace/build-rpi4/tmp/deploy/images/raspberrypi4-64 \
 
 本環境はWIC生成までを担当します。microSD書き込みはWindows Raspberry Pi ImagerまたはAuthority付き専用Deployment環境で行います。
 
-## 6. コンテナ操作
+## 7. コンテナ操作
 
 ```bash
 ./scripts/start-container.sh
@@ -152,7 +169,7 @@ exit
 
 Hostの`workspace/`、`cache/`、`artifacts/`は残ります。
 
-## 7. 状態確認
+## 8. 状態確認
 
 ```bash
 ./scripts/status.sh
@@ -160,11 +177,13 @@ Hostの`workspace/`、`cache/`、`artifacts/`は残ります。
 
 確認内容:
 
+- Version / environment fingerprint（Package、Git、Docker image、Poky、Build Profile）
 - Compose service状態
 - Repository lock整合性
+- 最新Evidence Run
 - Workspace、download、sstate、Artifact、Walkthroughの使用量
 
-## 8. meta-openembeddedを後から追加
+## 9. meta-openembeddedを後から追加
 
 初回に`./setup.sh`だけを実行した後で追加する場合:
 
@@ -181,7 +200,7 @@ meta-python
 meta-networking
 ```
 
-## 9. Build Operator Agent
+## 10. Build Operator Agent
 
 Agent成果物を次へ展開します。
 
@@ -197,7 +216,7 @@ read-only互換検証:
 
 この処理はAgent sourceを変更しません。
 
-## 10. Independent Walkthroughの入口
+## 11. Independent Walkthroughの入口
 
 ```bash
 ./setup.sh --with-rpi4
@@ -214,7 +233,7 @@ RUN_ID="human-walkthrough-$(date +%Y%m%d-%H%M%S)"
 
 Run IDは再利用禁止です。詳細は[08_WALKTHROUGH_OPERATOR.md](08_WALKTHROUGH_OPERATOR.md)を参照してください。
 
-## 11. よく使う環境変数
+## 12. よく使う環境変数
 
 ```bash
 # qemuのBuild Directory変更
@@ -232,7 +251,7 @@ FORCE_ENV_REGENERATE=1 ./scripts/init-directories.sh
 
 通常は既定値を使用してください。Walkthrough中のRepository lock overrideは禁止です。
 
-## 12. GitHub Copilotで開発を引き継ぐ
+## 13. GitHub Copilotで開発を引き継ぐ
 
 Repositoryを開いたCopilotは、`.github/copilot-instructions.md`と`AGENTS.md`を入口として使用します。仕様・設計・評価済みKnowledgeの正規入口は次です。
 

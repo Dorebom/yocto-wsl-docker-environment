@@ -1,5 +1,5 @@
 schema_version: 1
-package_version: 1.1.6
+package_version: 1.1.7
 purpose: GitHub Copilot and successor-developer handoff knowledge
 language_policy: Japanese explanations with technical identifiers preserved
 canonical_precedence:

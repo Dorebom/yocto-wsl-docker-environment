@@ -18,7 +18,7 @@
 | `build-container.sh` | 通常Container image build | `NO_CACHE` | Docker image |
 | `start-container.sh` | 通常Service起動 | `docker/.env` | `yocto-build` container |
 | `verify-container.sh` | Container環境検証 | 起動済みService | 画面出力のみ |
-| `enter-container.sh` | 通常Containerへ入る | 起動済みService | interactive shell |
+| `enter-container.sh` | 通常Containerへ入る／Evidence Run引継ぎ | 起動済みService, optional `--evidence-scope` | interactive shell |
 | `stop-container.sh` | 停止／down | `--down` | Service停止／削除 |
 | `init-build-qemu.sh` | qemu Build Directory初期化 | `BUILD_PROFILE`, `BUILD_DIR`, `MACHINE` | Profile別`conf/local.conf` managed block + preflight |
 | `init-build-l2a-systemd.sh` | Level 2A systemd Profile初期化 | `BUILD_DIR`, `MACHINE` | `/work/build-l2a-live` |
@@ -38,7 +38,7 @@
 | `init-evidence.sh` | Run固有Evidence初期化 | `--scope`, `--run-id`, `--reuse`, `--shell` | `artifacts/evidence/<RUN_ID>` または `/work/evidence/<RUN_ID>` |
 | `status.sh` | Fingerprint・Evidence・状態・容量の一覧 | — | 画面出力 |
 | `version-fingerprint.sh` | Version / environment identity収集 | `--machine` | Package/Git/Docker/Poky/Profile fingerprint |
-| `validate-package.sh` | パッケージ静的検証 | Docker任意 | validation output |
+| `validate-package.sh` | Repository-owned package静的検証 | Docker任意 | validation output |
 
 ---
 
@@ -52,6 +52,9 @@
 提供機能:
 
 - `PROJECT_ROOT`, `DOCKER_DIR`, `REPOSITORY_LOCK`
+- deterministic Host Python解決（`YOCTO_HOST_PYTHON` override）
+- Build Profile mapping / validation
+- Evidence RUN_ID / root初期化
 - 色付き`log`／`warn`／`die`
 - 必須Command確認
 - Repository lock読込
@@ -105,8 +108,41 @@ docker/.env
 **注意**
 
 - root UIDのContainer userは拒否します。
-- 既存`.env`は`FORCE_ENV_REGENERATE=1`でない限り保持します。
+- 既存`.env`は`FORCE_ENV_REGENERATE=1`でない限り保持します。Version更新時に旧Image tagが残っている場合は、`FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone`でmanaged `.env`を再生成します。
 - `/mnt/c`配置をoverrideすると性能低下や権限問題が起き得ます。
+
+---
+
+### `scripts/init-evidence.sh`
+
+通常Build／Live Gate用のRun固有Evidenceを共通初期化します。
+
+```bash
+./scripts/init-evidence.sh --scope l2a-agt-live
+```
+
+主なOption：
+
+- `--scope NAME`: 自動Run IDの用途prefix
+- `--run-id ID`: Run IDを明示
+- `--root PATH`: Evidence rootを明示override
+- `--reuse`: 既存Runを意図的に継続
+- `--machine`: `key=value`出力
+- `--shell`: Automationが終了status確認後に読み込むための`export`文を出力
+- `--exec-shell`: 初期化済み`RUN_ID`/`EVID`をexportした子Bashを開始
+
+既定保存先：
+
+```text
+Host      : artifacts/evidence/<RUN_ID>
+Container : /work/evidence/<RUN_ID>
+```
+
+初期化時にwrite/read/delete probeを実施し、`00_run_environment.env`を生成します。Host実行時は`01_version_fingerprint.env`も生成します。Environment全体は保存せず、secret/tokenを自動収集しません。
+
+既存Run IDは既定でFAILします。同一Runの継続が明確な場合だけ`--reuse`を使います。
+
+通常は`./scripts/enter-container.sh --evidence-scope <scope>`を使うと、Host初期化とContainerへの`RUN_ID`/`EVID=/work/evidence/<RUN_ID>`引継ぎを1コマンドで行えます。すでにContainer内にいる場合は`/opt/yocto-env/scripts/init-evidence.sh --scope <scope> --exec-shell`を使用します。
 
 ---
 
@@ -166,6 +202,7 @@ docker git realpath lsblk ip getent
 | `--skip-build` | Docker image buildを省略 |
 | `--skip-init-build` | Build Directory初期化を省略 |
 | `--no-cache` | Docker layer cacheなしでImage build |
+| `--qemu-profile PROFILE` | `qemu-default`または`l2a-systemd`を選択 |
 | `-h`, `--help` | Help |
 
 **例**
@@ -174,8 +211,13 @@ docker git realpath lsblk ip getent
 ./setup.sh
 ./setup.sh --with-rpi4
 ./setup.sh --with-meta-openembedded --no-cache
-./setup.sh --skip-clone --skip-build
+./setup.sh --qemu-profile l2a-systemd
+FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone
 ```
+
+**Version更新時の環境変数**
+
+`FORCE_ENV_REGENERATE=1`を付けると、現在の`VERSION`に合わせてmanaged `docker/.env`を再生成します。v1.1.6からv1.1.7へ更新し、旧Docker image tagが残っている場合に使用します。
 
 **主な内部呼出し**
 
@@ -314,11 +356,19 @@ NO_CACHE=1 ./scripts/build-container.sh
 
 ### `enter-container.sh`
 
+通常entry：
+
 ```bash
 ./scripts/enter-container.sh
 ```
 
-Containerが停止中なら失敗し、`start-container.sh`を案内します。
+Live Gate用Evidenceを同時に初期化して入る場合：
+
+```bash
+./scripts/enter-container.sh --evidence-scope l2a-agt-live
+```
+
+この場合、Hostで`artifacts/evidence/<RUN_ID>`を作成してwrite probeとRun metadata/fingerprintを保存し、Containerへ同じ`RUN_ID`と`EVID=/work/evidence/<RUN_ID>`を引き継ぎます。既存Run継続は`--run-id <id> --reuse`を明示した場合だけ許可します。Containerが停止中なら失敗し、`start-container.sh`を案内します。
 
 ---
 
@@ -748,6 +798,8 @@ Operator Serviceを停止し、Containerを削除します。Run固有Host data�
 
 ---
 
+---
+
 ## 9. 検証
 
 ### `verify-host-python.sh`
@@ -776,7 +828,7 @@ sudo apt install -y python3 python3-yaml coreutils
 
 確認:
 
-- 全Shellの`bash -n`
+- Repository-owned Shell（`setup.sh` + `scripts/**/*.sh`）の`bash -n`
 - `tests/test_layout.py`
 - Compose YAML parse
 - Dockerがあれば`docker compose config`
@@ -827,34 +879,3 @@ RUN_ID="human-walkthrough-$(date +%Y%m%d-%H%M%S)"
 ./scripts/start-walkthrough-operator.sh
 ./scripts/enter-walkthrough-operator.sh
 ```
-
-## `init-evidence.sh`
-
-通常Build／Live Gate用のRun固有Evidenceを共通初期化します。
-
-```bash
-./scripts/init-evidence.sh --scope l2a-agt-live
-```
-
-主なOption：
-
-- `--scope NAME`: 自動Run IDの用途prefix
-- `--run-id ID`: Run IDを明示
-- `--root PATH`: Evidence rootを明示override
-- `--reuse`: 既存Runを意図的に継続
-- `--machine`: `key=value`出力
-- `--shell`: Automationが終了status確認後に読み込むための`export`文を出力
-- `--exec-shell`: 初期化済み`RUN_ID`/`EVID`をexportした子Bashを開始
-
-既定保存先：
-
-```text
-Host      : artifacts/evidence/<RUN_ID>
-Container : /work/evidence/<RUN_ID>
-```
-
-初期化時にwrite/read/delete probeを実施し、`00_run_environment.env`を生成します。Host実行時は`01_version_fingerprint.env`も生成します。Environment全体は保存せず、secret/tokenを自動収集しません。
-
-既存Run IDは既定でFAILします。同一Runの継続が明確な場合だけ`--reuse`を使います。
-
-通常は`./scripts/enter-container.sh --evidence-scope <scope>`を使うと、Host初期化とContainerへの`RUN_ID`/`EVID=/work/evidence/<RUN_ID>`引継ぎを1コマンドで行えます。すでにContainer内にいる場合は`/opt/yocto-env/scripts/init-evidence.sh --scope <scope> --exec-shell`を使用します。

@@ -1,6 +1,6 @@
 # 00. Copilot開発引継ぎナレッジ — MOC
 
-> 対象Package Version: **1.1.6**  
+> 対象Package Version: **1.1.7**  
 > 対象Repository: WSL2向け Yocto Linux Dockerビルド／テスト環境  
 > 主対象: GitHub Copilot Chat、coding agent、code review、および後任開発者
 

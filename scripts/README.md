@@ -1,6 +1,6 @@
 # scripts Directory Guide
 
-このDirectoryには、WSLホスト側から実行する操作スクリプトが入っています。原則として、`scripts/*.sh`は**コンテナ内ではなくWSLホスト上**で実行します。
+このDirectoryには、WSLホスト側から実行する操作スクリプトが入っています。原則として、`scripts/*.sh`は**プロジェクトルートからWSLホスト上で実行**します。例外として`init-evidence.sh`は、通常Container内にread-only mountされた`/opt/yocto-env/scripts/init-evidence.sh`からも使用できます。
 
 全スクリプトの詳細は[`../docs/06_SCRIPTS_REFERENCE.md`](../docs/06_SCRIPTS_REFERENCE.md)を参照してください。
 
@@ -13,11 +13,11 @@ sudo apt install -y make python3 python3-yaml coreutils
 ## 最初に使うもの
 
 ```bash
-../setup.sh
-./validate-package.sh
-./status.sh
-./version-fingerprint.sh
-./init-evidence.sh --scope manual
+./setup.sh
+./scripts/validate-package.sh
+./scripts/status.sh
+./scripts/version-fingerprint.sh
+./scripts/init-evidence.sh --scope manual
 ```
 
 ## 分類
@@ -34,29 +34,39 @@ sudo apt install -y make python3 python3-yaml coreutils
 
 ## 実行例
 
+以下はすべてプロジェクトルートで実行します。
+
 ```bash
 # qemu
-./init-directories.sh
-./clone-poky.sh
-./build-container.sh
-./start-container.sh
-./init-build-qemu.sh
-./build-qemu.sh core-image-minimal
+./scripts/init-directories.sh
+./scripts/clone-poky.sh
+./scripts/build-container.sh
+./scripts/start-container.sh
+./scripts/init-build-qemu.sh
+./scripts/build-qemu.sh core-image-minimal
 
 # Live Gate with isolated Evidence
-./enter-container.sh --evidence-scope l2a-agt-live
+./scripts/enter-container.sh --evidence-scope l2a-agt-live
 
 # Level 2A systemd integration profile
-./init-build-l2a-systemd.sh
-BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live ./verify-build-profile.sh
-./run-qemu.sh
+./scripts/init-build-l2a-systemd.sh
+BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live ./scripts/verify-build-profile.sh
+./scripts/run-qemu.sh
 
 # RPi4
-./clone-meta-openembedded.sh
-./clone-meta-raspberrypi.sh
-./init-build-rpi4.sh
-./build-rpi4.sh core-image-minimal
+./scripts/clone-meta-openembedded.sh
+./scripts/clone-meta-raspberrypi.sh
+./scripts/init-build-rpi4.sh
+./scripts/build-rpi4.sh core-image-minimal
 ```
+
+## v1.1.7で追加・変更された運用入口
+
+- `verify-host-python.sh`: Host PythonとPyYAMLのInterpreter整合を事前確認
+- `version-fingerprint.sh`: Package/Git/Docker/Poky/Profileの世代を一括識別
+- `init-build-l2a-systemd.sh` + `verify-build-profile.sh`: systemd Live評価専用Profile
+- `init-evidence.sh` / `enter-container.sh --evidence-scope`: Live Gate EvidenceをRUN_ID単位で初期化
+- `validate-package.sh`: Repository-owned Shellだけを検査し、`workspace/`生成物を対象外化
 
 ## 注意
 

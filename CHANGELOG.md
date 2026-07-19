@@ -1,28 +1,25 @@
 # Changelog
 
-## P2 maintenance additions (2026-07-19)
-
-- Run固有Evidenceの初期化を`init-evidence.sh`へ共通化し、RUN_ID生成、保存先write probe、最小Run metadata、Version fingerprint保存、Host→Container環境引継ぎを標準化。
-- 既存Run IDの暗黙再利用を拒否し、`--reuse`を明示した場合だけ継続可能にした。
-
-## P1 maintenance additions (2026-07-19)
-
-- Version fingerprintを追加し、Package Manifest hash / Git / Docker image / Poky / Build Profileの世代差を`status.sh`から可視化。
-
-## Unreleased
-
-### Added
-
-- `qemu-default` / `l2a-systemd` Build Profileを導入し、Build Directoryとinit policyを評価目的ごとに分離。
-- `l2a-systemd`用managed config、`init-build-l2a-systemd.sh`、`verify-build-profile.sh`を追加。
-- Profile切替時に旧managed blockを除去し、`l2a-systemd`では`INIT_MANAGER=systemd`と`DISTRO_FEATURES(systemd, usrmerge)`を実効値でpreflightするRegressionを追加。
+## 1.1.7 - 2026-07-20
 
 ### Fixed
 
-- Host側Pythonをdeterministicに選択するpolicyを導入。既定はUbuntu/WSLの`/usr/bin/python3`を使用し、`pyenv`/PATH shimによるInterpreterのすり替わりを防止。
-- `YOCTO_HOST_PYTHON`による明示override、PyYAMLの実Interpreter診断、`verify-host-python.sh`、PATH shim regressionを追加。
-- `scripts/validate-package.sh`のShell syntax検証をRepository-owned source（`setup.sh`と`scripts/`）のallowlistへ限定し、`workspace/`配下のYocto生成物・展開済みupstream sourceを誤って`bash -n`しないよう修正。
-- `tests/test_layout.py`も同じallowlistを共有する設計へ変更し、`workspace/`、`cache/`、`artifacts/`、`walkthrough/runs/`がShell validation scopeへ混入しないRegression Guardを追加。
+- Package ValidatorのShell検証をRepository-owned source（`setup.sh`と`scripts/`）のallowlistへ限定し、`workspace/`配下のYocto生成物・upstream `*.sh`を誤検査しないよう修正。
+- Host Pythonをdeterministicに選択し、既定をUbuntu/WSLの`/usr/bin/python3`へ固定。`pyenv`/PATH shimとのInterpreter mismatchを診断し、`YOCTO_HOST_PYTHON`による明示overrideのみ許可。
+- systemd integration評価用に`qemu-default`と`l2a-systemd` Build Profileを分離。`l2a-systemd`では`INIT_MANAGER = "systemd"`と`DISTRO_FEATURES(systemd, usrmerge)`をBuild前に検証。
+
+### Added
+
+- `version-fingerprint.sh`を追加し、Package Manifest / Git / Docker image / Poky / Build Profileの世代差を可視化。`status.sh`と`setup.sh`からも表示。
+- `init-evidence.sh`を追加し、通常Live GateのRUN_ID生成、Evidence保存先write probe、最小Run metadata、Version fingerprint保存、Host→Container引継ぎを共通化。
+- `init-build-l2a-systemd.sh`、`verify-build-profile.sh`およびProfile切替Regressionを追加。
+- `verify-host-python.sh`およびHost Python/PyYAML preflightを追加。
+
+### Compatibility
+
+- `qemu-default`は従来の`/work/build-qemu`とPoky/Distro既定init policyを維持。
+- Level 2A systemd Live評価は独立した`/work/build-l2a-live`を使用し、Level 1 buildを流用しない。
+- v1.1.6から更新する既存環境では、旧Docker image tagを残さないため`FORCE_ENV_REGENERATE=1`でmanaged `docker/.env`を再生成することを推奨。
 
 ## 1.1.6 - 2026-07-16
 

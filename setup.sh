@@ -24,6 +24,10 @@ Options:
   --no-cache                Rebuild Docker image without Docker layer cache
   --qemu-profile PROFILE    qemu-default (default) or l2a-systemd
   -h, --help                Show this help
+
+Environment:
+  FORCE_ENV_REGENERATE=1    Regenerate managed docker/.env using current VERSION image tags
+                             (recommended when upgrading from an older release)
 USAGE
 }
 

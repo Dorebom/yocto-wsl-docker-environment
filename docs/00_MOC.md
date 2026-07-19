@@ -1,6 +1,6 @@
 # 00. Yocto WSL2 Docker環境 — MOC
 
-> 対象バージョン: **1.1.6**  
+> 対象バージョン: **1.1.7**  
 > 対象: Windows 11 + WSL2 + Docker Desktop / Docker Engine + Yocto Project Scarthgap
 
 このMOC（Map of Contents）は、本パッケージの入口です。初回構築、日常ビルド、Raspberry Pi 4、Build Operator Agent、Independent Human Walkthrough、Evidence、トラブルシューティングの関係を俯瞰できます。
@@ -44,7 +44,7 @@ Windows 11
 
 | 目的 | 最初に読む文書 | 主なコマンド |
 |---|---|---|
-| qemux86-64をビルド | [クイックスタート](01_QUICKSTART.md#3-qemux86-64最短手順) | `./setup.sh` |
+| qemux86-64をビルド | [クイックスタート](01_QUICKSTART.md#5-qemux86-64最短手順) | `./setup.sh` |
 | QEMUで起動 | [代表ワークフロー](02_WORKFLOWS.md#2-qemu-build--boot) | `./scripts/run-qemu.sh` |
 | Raspberry Pi 4をビルド | [代表ワークフロー](02_WORKFLOWS.md#3-raspberry-pi-4-build) | `./setup.sh --with-rpi4` |
 | Repositoryを固定管理 | [Repository Lock](05_REPOSITORY_LOCK.md) | `./scripts/verify-repositories.sh` |

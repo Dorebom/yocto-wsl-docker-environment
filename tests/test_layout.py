@@ -84,6 +84,7 @@ for rel in required:
 package_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", package_version), "VERSION must be semantic x.y.z"
 assert not (ROOT / "extras/build_operator_agent_trial").exists()
+assert package_version == "1.1.7", "release package must identify as v1.1.7"
 
 # Current package version has a single machine-readable source. User-facing
 # entry documents must agree with it, while Compose fallbacks remain version-neutral.
@@ -290,6 +291,8 @@ knowledge_index = yaml.safe_load(
     (ROOT / "copilot-knowledge/knowledge-index.yaml").read_text(encoding="utf-8")
 )
 assert str(knowledge_index["package_version"]) == package_version
+assert "P2のEvidence初期化共通化" in (ROOT / "README.md").read_text(encoding="utf-8")
+assert "--evidence-scope" in (ROOT / "scripts/README.md").read_text(encoding="utf-8")
 assert knowledge_index["entrypoints"]["validation"] == "make validate"
 assert knowledge_index["entrypoints"]["environment_fingerprint"] == "scripts/version-fingerprint.sh --machine"
 assert knowledge_index["entrypoints"]["evidence_init"] == "scripts/init-evidence.sh --scope <scope> --machine"
