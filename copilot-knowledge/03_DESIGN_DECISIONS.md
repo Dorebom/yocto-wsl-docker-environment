@@ -31,7 +31,7 @@ Decisionを変更する場合は、最低限以下を更新します。
 2. 対応する`docs/`
 3. 実装およびTest
 4. `CHANGELOG.md`
-5. `VALIDATION_REPORT.md`
+5. `docs/canonical/12_VALIDATION_REPORT.md`
 6. `VERSION`
 7. `MANIFEST.sha256`
 

@@ -48,12 +48,12 @@ required = [
     "scripts/verify-walkthrough-operator.sh",
     "scripts/enter-walkthrough-operator.sh",
     "scripts/stop-walkthrough-operator.sh",
-    "docs/08_WALKTHROUGH_OPERATOR.md",
-    "docs/00_MOC.md",
-    "docs/01_QUICKSTART.md",
-    "docs/02_WORKFLOWS.md",
-    "docs/03_OPERATIONS_AND_DATA.md",
-    "docs/06_SCRIPTS_REFERENCE.md",
+    "docs/canonical/08_WALKTHROUGH_OPERATOR.md",
+    "docs/canonical/00_MOC.md",
+    "docs/canonical/01_QUICKSTART.md",
+    "docs/canonical/02_WORKFLOWS.md",
+    "docs/canonical/03_OPERATIONS_AND_DATA.md",
+    "docs/canonical/06_SCRIPTS_REFERENCE.md",
     "scripts/README.md",
     "README.md",
     "LICENSE",
@@ -76,6 +76,17 @@ required = [
     "copilot-knowledge/07_KNOWN_LIMITATIONS_AND_OPEN_ITEMS.md",
     "copilot-knowledge/08_TASK_HANDOFF_TEMPLATE.md",
     "copilot-knowledge/knowledge-index.yaml",
+    "docs/README.md",
+    "docs/canonical/README.md",
+    "docs/canonical/10_PROJECT_STATUS.md",
+    "docs/canonical/11_GITHUB_PUBLICATION.md",
+    "docs/canonical/12_VALIDATION_REPORT.md",
+    "docs/history/README.md",
+    "docs/history/2026-07/README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    ".github/workflows/static-validation.yml",
+    "docker/.dockerignore",
 ]
 
 for rel in required:
@@ -84,7 +95,17 @@ for rel in required:
 package_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", package_version), "VERSION must be semantic x.y.z"
 assert not (ROOT / "extras/build_operator_agent_trial").exists()
-assert package_version == "1.1.7", "release package must identify as v1.1.7"
+for obsolete in [
+    "VALIDATION_REPORT.md",
+    "DOCUMENTATION_EXPANSION_REPORT.md",
+    "DOCUMENTATION_VALIDATION_REPORT.md",
+    "YOCTO_DOCKER_ENVIRONMENT_V1.1.0_IMPLEMENTATION_REPORT.md",
+    "RELEASE_NOTES_v1.1.7.md",
+    "docs/90_V1.0.3_AUDIT.md",
+]:
+    assert not (ROOT / obsolete).exists(), f"historical file remains at obsolete path: {obsolete}"
+assert not list(ROOT.glob("*.log")), "root log files must not be published"
+assert package_version == "1.1.8", "release package must identify as v1.1.8"
 
 # Current package version has a single machine-readable source. User-facing
 # entry documents must agree with it, while Compose fallbacks remain version-neutral.
@@ -94,9 +115,9 @@ for ineffective in ["USERNAME=", "POKY_BRANCH="]:
 assert f"v{package_version}" not in env_example
 for rel, token in [
     ("README.md", f"Version {package_version}"),
-    ("docs/00_MOC.md", f"**{package_version}**"),
-    ("docs/01_QUICKSTART.md", f"v{package_version}"),
-    ("VALIDATION_REPORT.md", f"v{package_version}"),
+    ("docs/canonical/00_MOC.md", f"**{package_version}**"),
+    ("docs/canonical/01_QUICKSTART.md", f"v{package_version}"),
+    ("docs/canonical/12_VALIDATION_REPORT.md", f"v{package_version}"),
     ("copilot-knowledge/00_MOC.md", f"**{package_version}**"),
     ("copilot-knowledge/05_VALIDATED_BASELINE.md", f"`{package_version}`"),
 ]:
@@ -716,7 +737,7 @@ for token in ["--with-rpi4", "--all-layers", "--qemu-profile", "l2a-systemd", "c
 
 # Every Markdown note under docs/ must have a numeric filename prefix and the
 # same number at the start of its H1 title.
-doc_markdown = sorted((ROOT / "docs").glob("*.md"))
+doc_markdown = sorted((ROOT / "docs/canonical").glob("[0-9][0-9]_*.md"))
 assert doc_markdown, "docs Markdown files are missing"
 seen_doc_numbers: set[str] = set()
 for doc_path in doc_markdown:
@@ -732,9 +753,9 @@ for doc_path in doc_markdown:
 print("documentation numbering validation: PASS")
 
 # Documentation navigation and script coverage.
-moc = (ROOT / "docs/00_MOC.md").read_text(encoding="utf-8")
-script_reference = (ROOT / "docs/06_SCRIPTS_REFERENCE.md").read_text(encoding="utf-8")
-for token in ["01_QUICKSTART.md", "02_WORKFLOWS.md", "06_SCRIPTS_REFERENCE.md", "04_ARCHITECTURE.md", "09_TROUBLESHOOTING.md", "../copilot-knowledge/00_MOC.md"]:
+moc = (ROOT / "docs/canonical/00_MOC.md").read_text(encoding="utf-8")
+script_reference = (ROOT / "docs/canonical/06_SCRIPTS_REFERENCE.md").read_text(encoding="utf-8")
+for token in ["01_QUICKSTART.md", "02_WORKFLOWS.md", "06_SCRIPTS_REFERENCE.md", "04_ARCHITECTURE.md", "09_TROUBLESHOOTING.md", "../../copilot-knowledge/00_MOC.md"]:
     assert token in moc, f"MOC navigation missing: {token}"
 for script_path in sorted((ROOT / "scripts").glob("*.sh")):
     if script_path.name == "lib.sh":
@@ -743,15 +764,22 @@ for script_path in sorted((ROOT / "scripts").glob("*.sh")):
         assert script_path.name in script_reference, f"script documentation missing: {script_path.name}"
 print("documentation MOC validation: PASS")
 print("script reference coverage validation: PASS")
+assert (ROOT / "docs/history/2026-07/audit/2026-07-16_v1.0.3_audit.md").is_file()
+assert (ROOT / "docs/history/2026-07/release/2026-07-20_release_notes_v1.1.7.md").is_file()
+assert "docs/canonical/" in (ROOT / "README.md").read_text(encoding="utf-8")
+assert "Static validation" in (ROOT / ".github/workflows/static-validation.yml").read_text(encoding="utf-8")
+print("GitHub publication layout validation: PASS")
 
 # Resolve local Markdown links. Ignore URL links and pure anchors.
 markdown_link = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 for markdown_path in [
     ROOT / "README.md",
     ROOT / "AGENTS.md",
+    ROOT / "CONTRIBUTING.md",
+    ROOT / "SECURITY.md",
     ROOT / ".github/copilot-instructions.md",
     *sorted((ROOT / ".github/instructions").glob("*.md")),
-    *sorted((ROOT / "docs").glob("*.md")),
+    *sorted((ROOT / "docs").rglob("*.md")),
     ROOT / "scripts/README.md",
     *sorted((ROOT / "copilot-knowledge").glob("*.md")),
 ]:

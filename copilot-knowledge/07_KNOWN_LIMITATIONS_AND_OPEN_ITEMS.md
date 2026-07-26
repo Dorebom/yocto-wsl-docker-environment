@@ -10,7 +10,7 @@
 | KL-004 | OPEN_ITEM | Repository検証は主にcommit／dirty状態を対象 | Remote URLの厳密一致は別途強化余地がある |
 | KL-005 | OPEN_ITEM | GitHub Actions等のCI定義を含まない | Validationは利用者／Agentが実行する必要がある |
 | KL-006 | DESIGN_CONSTRAINT | 物理媒体書込みは通常Compose外 | Deploymentは別Authority付きWorkflowが必要 |
-| KL-007 | NOT_EXECUTED | Package生成環境ではDocker／BitBake／QEMU／Hardware testを実行できない場合がある | `VALIDATION_REPORT.md`で境界を明記する |
+| KL-007 | NOT_EXECUTED | Package生成環境ではDocker／BitBake／QEMU／Hardware testを実行できない場合がある | `docs/canonical/12_VALIDATION_REPORT.md`で境界を明記する |
 | KL-008 | OPEN_ITEM | KVM exampleはHost group mapping等の追加調整が必要な場合がある | 環境依存でQEMU accelerationが使えないことがある |
 | KL-009 | OPEN_ITEM | Build target文字列を一部Log file名へ利用する | 非標準target名ではsanitize強化余地がある |
 | KL-010 | OPEN_ITEM | Historical reportがRepository rootに残る | 現行正本との混同を避ける必要がある |

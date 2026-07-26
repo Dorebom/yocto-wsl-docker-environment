@@ -1,6 +1,6 @@
 # 00. Copilot開発引継ぎナレッジ — MOC
 
-> 対象Package Version: **1.1.7**  
+> 対象Package Version: **1.1.8**  
 > 対象Repository: WSL2向け Yocto Linux Dockerビルド／テスト環境  
 > 主対象: GitHub Copilot Chat、coding agent、code review、および後任開発者
 
@@ -37,7 +37,7 @@ Machine-readable indexは[knowledge-index.yaml](knowledge-index.yaml)です。
 2. `VERSION`
 3. `config/repositories.lock.env`
 4. `config/local.conf*.managed`
-5. 現行`VALIDATION_REPORT.md`
+5. 現行`docs/canonical/12_VALIDATION_REPORT.md`
 6. この`copilot-knowledge/`
 7. `docs/`の操作・設計Document
 8. 過去VersionのImplementation／Documentation Report

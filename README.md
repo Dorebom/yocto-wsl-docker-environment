@@ -2,22 +2,23 @@
 
 Windows 11のWSL2上でDockerを使用し、Yocto Project Scarthgapを再現可能にビルドする環境です。
 
-**Version 1.1.7**は、v1.1.6を基準にLive検証で判明した環境・運用上の問題を修正したメンテナンスReleaseです。P0のValidator Scope／Build Profile分離、P1のHost Python deterministic化／Version fingerprint、P2のEvidence初期化共通化を含みます。既定の`qemu-default`は従来の`/work/build-qemu`互換を維持し、systemd Live評価は独立した`l2a-systemd` Profileで実施します。
+**Version 1.1.8**は、v1.1.7のRuntime behaviorを維持しつつ、GitHub公開向けに文書正本と履歴を分離し、Contribution／Security policy、CI static validation、公開前検査を追加した構成整理Releaseです。既定の`qemu-default`は従来の`/work/build-qemu`互換を維持し、systemd Live評価は独立した`l2a-systemd` Profileで実施します。
 
 
 ## ドキュメント入口
 
 全体像と読む順番は、最初に次を参照してください。
 
-- [RELEASE_NOTES_v1.1.7.md](RELEASE_NOTES_v1.1.7.md) — v1.1.7の変更点とv1.1.6からの更新手順
-- [docs/00_MOC.md](docs/00_MOC.md) — 全体構成と目的別ナビゲーション
-- [docs/01_QUICKSTART.md](docs/01_QUICKSTART.md) — 初回構築の最短手順
-- [docs/02_WORKFLOWS.md](docs/02_WORKFLOWS.md) — qemu／RPi4／Agent／Walkthroughの一連の流れ
-- [docs/06_SCRIPTS_REFERENCE.md](docs/06_SCRIPTS_REFERENCE.md) — 全スクリプトの目的、引数、例、生成物
+- [docs/canonical/00_MOC.md](docs/canonical/00_MOC.md) — 全体構成と目的別ナビゲーション
+- [docs/canonical/01_QUICKSTART.md](docs/canonical/01_QUICKSTART.md) — 初回構築の最短手順
+- [docs/canonical/02_WORKFLOWS.md](docs/canonical/02_WORKFLOWS.md) — qemu／RPi4／Agent／Walkthroughの流れ
+- [docs/canonical/11_GITHUB_PUBLICATION.md](docs/canonical/11_GITHUB_PUBLICATION.md) — GitHub公開前確認と推奨設定
+- [docs/canonical/12_VALIDATION_REPORT.md](docs/canonical/12_VALIDATION_REPORT.md) — 現行Packageの検証結果
+- [docs/history/README.md](docs/history/README.md) — 過去Release・監査・実施履歴
 - [scripts/README.md](scripts/README.md) — scriptsフォルダ内の早見表
-- [copilot-knowledge/00_MOC.md](copilot-knowledge/00_MOC.md) — Copilot／後任開発者向けの仕様・設計・評価済みKnowledge
+- [copilot-knowledge/00_MOC.md](copilot-knowledge/00_MOC.md) — Copilot／後任開発者向けKnowledge
 
-## v1.1.7の要点
+## v1.1.8の要点
 
 - Ubuntu 24.04ベース、非root `yocto`ユーザー固定
 - `DL_DIR`、`SSTATE_DIR`、Evidenceの永続化
@@ -27,6 +28,10 @@ Windows 11のWSL2上でDockerを使用し、Yocto Project Scarthgapを再現可�
 - Host Pythonを`/usr/bin/python3`へdeterministicに固定し、`pyenv`/PATH shimとの食い違いを診断
 - Version fingerprintでPackage Manifest / Git / Docker image / Poky / Build Profileの世代差を即時可視化
 - Live Gate用Evidenceを`RUN_ID`単位で共通初期化し、Host→Containerへ同一Runを引き継ぎ
+- v1.1.7で導入したP2のEvidence初期化共通化を維持
+- `docs/canonical`と`docs/history`による現行正本／実施履歴の分離
+- GitHub Actionsによる`make validate` static gate
+- Contribution／Security／GitHub publication guide
 - Build Operator Agentを変更しないread-only互換検証
 - Independent Operator専用Compose Profile
 - OperatorからAgent、Verification、過去Evidenceを非表示
@@ -57,13 +62,13 @@ WSL Linux filesystem上へ展開します。`/mnt/c`やOneDrive配下は避け�
 
 ```bash
 cd ~
-unzip yocto_wsl_docker_environment_scarthgap_v1.1.7_copilot_handoff.zip
+unzip yocto-wsl-docker-environment_v1.1.8_github-public-ready.zip
 cd yocto-docker-env
 ```
 
-## 2. v1.1.6からv1.1.7へ更新する場合
+## 2. 既存環境からv1.1.8へ更新する場合
 
-既存checkoutを更新する場合、`docker/.env`は既定で保持されるため、v1.1.6のImage tagが残ることがあります。現在の`VERSION`に合わせてmanaged `.env`を再生成してからImageを再buildしてください。
+既存checkoutを更新する場合、`docker/.env`は既定で保持されるため、旧VersionのImage tagが残ることがあります。現在の`VERSION`に合わせてmanaged `.env`を再生成してからImageを再buildしてください。
 
 ```bash
 FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone
@@ -76,7 +81,7 @@ FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone
 ./scripts/status.sh
 ```
 
-`PACKAGE_VERSION=1.1.7`であり、使用するDocker image referenceも`v1.1.7`になっていることを確認してください。
+`PACKAGE_VERSION=1.1.8`であり、使用するDocker image referenceも`v1.1.8`になっていることを確認してください。
 
 ## 3. qemux86-64環境
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.8 - 2026-07-26
+
+### Changed
+
+- Reorganized current human-facing documentation under `docs/canonical/` and moved implementation, audit, release and validation process records under `docs/history/`.
+- Kept `copilot-knowledge/` as the successor-developer knowledge base while pointing its validation source of truth to `docs/canonical/12_VALIDATION_REPORT.md`.
+- Updated README, MOC, script references, tests and package manifest for the new paths.
+
+### Added
+
+- GitHub publication guide and current project-status document.
+- `CONTRIBUTING.md`, `SECURITY.md` and GitHub Actions static validation.
+- Additional ignore rules for IDE, Python, coverage and OS-generated files.
+
+### Runtime
+
+- No intentional Docker, Yocto, cache, Build Profile or Walkthrough runtime behavior change from v1.1.7.
+
 ## 1.1.7 - 2026-07-20
 
 ### Fixed

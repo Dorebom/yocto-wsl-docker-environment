@@ -1,6 +1,6 @@
 # 00. Yocto WSL2 Docker環境 — MOC
 
-> 対象バージョン: **1.1.7**  
+> 対象バージョン: **1.1.8**  
 > 対象: Windows 11 + WSL2 + Docker Desktop / Docker Engine + Yocto Project Scarthgap
 
 このMOC（Map of Contents）は、本パッケージの入口です。初回構築、日常ビルド、Raspberry Pi 4、Build Operator Agent、Independent Human Walkthrough、Evidence、トラブルシューティングの関係を俯瞰できます。
@@ -21,7 +21,8 @@ Windows 11
       ├─ cache/                         DL_DIR／SSTATE_DIR
       ├─ artifacts/                     ログ・Evidence・イメージ保管
       ├─ walkthrough/runs/<run-id>/     独立WalkthroughのRun固有領域
-      ├─ docs/                          設計・操作・保守ドキュメント
+      ├─ docs/canonical/                現行の設計・操作・保守正本
+      ├─ docs/history/                  実施過程・旧Release・検証履歴
       ├─ copilot-knowledge/             Copilot向け仕様・設計・評価Knowledge
       └─ .github/                       Copilot Repository／Path instruction
 ```
@@ -53,7 +54,8 @@ Windows 11
 | Version・環境識別／容量・状態確認 | [運用・データ管理](03_OPERATIONS_AND_DATA.md) | `./scripts/status.sh` / `./scripts/version-fingerprint.sh` |
 | エラー調査 | [トラブルシューティング](09_TROUBLESHOOTING.md) | 症状別 |
 | 各スクリプトの引数確認 | [scripts完全リファレンス](06_SCRIPTS_REFERENCE.md) | — |
-| Copilotへ開発引継ぎ | [Copilot Knowledge MOC](../copilot-knowledge/00_MOC.md) | `make validate` |
+| GitHub公開準備 | [GitHub Publication Guide](11_GITHUB_PUBLICATION.md) | `make validate` |
+| Copilotへ開発引継ぎ | [Copilot Knowledge MOC](../../copilot-knowledge/00_MOC.md) | `make validate` |
 
 ---
 
@@ -215,8 +217,11 @@ make validate
 | [07_BUILD_OPERATOR_AGENT_TRIAL.md](07_BUILD_OPERATOR_AGENT_TRIAL.md) | Agent read-only検証とFull E2E |
 | [08_WALKTHROUGH_OPERATOR.md](08_WALKTHROUGH_OPERATOR.md) | 独立Operator環境 |
 | [09_TROUBLESHOOTING.md](09_TROUBLESHOOTING.md) | 症状別の調査方法 |
-| [90_V1.0.3_AUDIT.md](90_V1.0.3_AUDIT.md) | v1.1.0作成根拠となった監査記録 |
-| [../copilot-knowledge/00_MOC.md](../copilot-knowledge/00_MOC.md) | Copilot／後任開発者向けの仕様・設計・評価済みKnowledge |
+| [10_PROJECT_STATUS.md](10_PROJECT_STATUS.md) | 現行Baselineと公開境界 |
+| [11_GITHUB_PUBLICATION.md](11_GITHUB_PUBLICATION.md) | GitHub公開手順とRepository設定 |
+| [12_VALIDATION_REPORT.md](12_VALIDATION_REPORT.md) | 現行Packageの検証結果 |
+| [../history/README.md](../history/README.md) | 旧監査・Release・実施過程の記録 |
+| [../../copilot-knowledge/00_MOC.md](../../copilot-knowledge/00_MOC.md) | Copilot／後任開発者向けの仕様・設計・評価済みKnowledge |
 
 ---
 

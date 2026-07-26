@@ -217,7 +217,7 @@ FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone
 
 **Version更新時の環境変数**
 
-`FORCE_ENV_REGENERATE=1`を付けると、現在の`VERSION`に合わせてmanaged `docker/.env`を再生成します。v1.1.6からv1.1.7へ更新し、旧Docker image tagが残っている場合に使用します。
+`FORCE_ENV_REGENERATE=1`を付けると、現在の`VERSION`に合わせてmanaged `docker/.env`を再生成します。v1.1.6からv1.1.8へ更新し、旧Docker image tagが残っている場合に使用します。
 
 **主な内部呼出し**
 

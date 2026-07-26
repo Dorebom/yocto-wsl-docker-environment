@@ -2,7 +2,7 @@
 
 このDirectoryには、WSLホスト側から実行する操作スクリプトが入っています。原則として、`scripts/*.sh`は**プロジェクトルートからWSLホスト上で実行**します。例外として`init-evidence.sh`は、通常Container内にread-only mountされた`/opt/yocto-env/scripts/init-evidence.sh`からも使用できます。
 
-全スクリプトの詳細は[`../docs/06_SCRIPTS_REFERENCE.md`](../docs/06_SCRIPTS_REFERENCE.md)を参照してください。
+全スクリプトの詳細は[`../docs/canonical/06_SCRIPTS_REFERENCE.md`](../docs/canonical/06_SCRIPTS_REFERENCE.md)を参照してください。
 
 ## 検証用Host依存Package
 
@@ -60,7 +60,7 @@ BUILD_PROFILE=l2a-systemd BUILD_DIR=/work/build-l2a-live ./scripts/verify-build-
 ./scripts/build-rpi4.sh core-image-minimal
 ```
 
-## v1.1.7で追加・変更された運用入口
+## v1.1.7以降で追加・変更された運用入口
 
 - `verify-host-python.sh`: Host PythonとPyYAMLのInterpreter整合を事前確認
 - `version-fingerprint.sh`: Package/Git/Docker/Poky/Profileの世代を一括識別

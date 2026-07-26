@@ -4,7 +4,7 @@
 
 | Item | Value |
 |---|---|
-| Package Version | `1.1.7` |
+| Package Version | `1.1.8` |
 | Yocto series | `scarthgap` |
 | Normal Machine | `qemux86-64` |
 | QEMU Build Profiles | `qemu-default`, `l2a-systemd` |
@@ -18,7 +18,7 @@ Repository revisionの値は`config/repositories.lock.env`を直接参照して�
 
 ## 2. Current Package Static Validation
 
-v1.1.7のPackage静的Validationで次を実行し、PASSを確認しました。
+v1.1.8のPackage静的Validationで次を実行し、PASSを確認しました。
 
 - Required layout
 - Shell syntax
@@ -37,11 +37,11 @@ v1.1.7のPackage静的Validationで次を実行し、PASSを確認しました�
 - Version / environment fingerprintのmachine-readable key、Manifest hash、Poky pin同期
 - Evidence initializerのRUN_ID isolation、write probe、secret non-capture、Host/Container path mapping
 
-正式な結果はRepository rootの`VALIDATION_REPORT.md`を正本とします。
+正式な結果は`docs/canonical/12_VALIDATION_REPORT.md`を正本とします。
 
 ## 3. Current Package Runtime Validation Boundary
 
-現行Package v1.1.7は、Validator Scope分離、Build Profile導入、Host Python deterministic化、Version fingerprint、Evidence初期化共通化を正式Release内容として含みます。既定`qemu-default`は従来の`/work/build-qemu`挙動を維持し、追加`l2a-systemd`のみ`INIT_MANAGER = "systemd"`を明示します。Package生成環境ではBuild Profileの静的・mocked preflight regressionまでを実行し、実Docker/BitBake Live再認定は別途必要です。
+現行Package v1.1.8は、Validator Scope分離、Build Profile導入、Host Python deterministic化、Version fingerprint、Evidence初期化共通化を正式Release内容として含みます。既定`qemu-default`は従来の`/work/build-qemu`挙動を維持し、追加`l2a-systemd`のみ`INIT_MANAGER = "systemd"`を明示します。Package生成環境ではBuild Profileの静的・mocked preflight regressionまでを実行し、実Docker/BitBake Live再認定は別途必要です。
 
 Package生成環境でDocker daemon、network clone、BitBake cache、QEMU runtime、Raspberry Pi hardware、physical mediaが利用できない場合、次を現行版の新規PASSとして主張してはいけません。
 

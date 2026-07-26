@@ -1,6 +1,6 @@
 # Repository instructions for GitHub Copilot
 
-Before editing, read `copilot-knowledge/00_MOC.md` and the task-relevant knowledge documents. Trust the implementation, configuration, tests, `VERSION`, and current `VALIDATION_REPORT.md` over historical reports.
+Before editing, read `copilot-knowledge/00_MOC.md` and the task-relevant knowledge documents. Trust the implementation, configuration, tests, `VERSION`, and current `docs/canonical/12_VALIDATION_REPORT.md` over historical reports.
 
 This repository builds and tests Yocto Project Scarthgap in Docker on WSL2. Preserve these invariants:
 
@@ -16,4 +16,4 @@ This repository builds and tests Yocto Project Scarthgap in Docker on WSL2. Pres
 
 Use Japanese for explanatory documentation while preserving commands, paths, identifiers, logs, and Yocto/Docker terminology. Under `docs/`, keep two-digit filename numbering consistent with the H1 number.
 
-For package changes, update the affected tests and knowledge, `VERSION`, `CHANGELOG.md`, `VALIDATION_REPORT.md`, and `MANIFEST.sha256`. Run `make validate` before completion. Run the affected live workflow when the environment permits; otherwise record it as NOT EXECUTED with the reason.
+For package changes, update the affected tests and knowledge, `VERSION`, `CHANGELOG.md`, `docs/canonical/12_VALIDATION_REPORT.md`, and `MANIFEST.sha256`. Run `make validate` before completion. Run the affected live workflow when the environment permits; otherwise record it as NOT EXECUTED with the reason.

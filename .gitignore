@@ -10,3 +10,15 @@ artifacts/*
 walkthrough/runs/*
 !walkthrough/runs/.gitkeep
 *.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+.env
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

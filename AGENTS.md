@@ -5,7 +5,7 @@
 1. `copilot-knowledge/00_MOC.md`
 2. Task-relevant files in `copilot-knowledge/`
 3. Current implementation and tests
-4. `VALIDATION_REPORT.md`
+4. `docs/canonical/12_VALIDATION_REPORT.md`
 
 Do not use historical implementation or documentation reports as the current source of truth.
 

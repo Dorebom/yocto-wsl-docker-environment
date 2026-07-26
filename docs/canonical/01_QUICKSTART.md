@@ -1,6 +1,6 @@
 # 01. クイックスタート
 
-この文書は、v1.1.7をWSL2へ展開して最初のBitBakeを実行するまでの最短手順です。全体像は[00_MOC.md](00_MOC.md)、各スクリプトの詳細は[06_SCRIPTS_REFERENCE.md](06_SCRIPTS_REFERENCE.md)を参照してください。
+この文書は、v1.1.8をWSL2へ展開して最初のBitBakeを実行するまでの最短手順です。全体像は[00_MOC.md](00_MOC.md)、各スクリプトの詳細は[06_SCRIPTS_REFERENCE.md](06_SCRIPTS_REFERENCE.md)を参照してください。
 
 ## 1. 前提
 
@@ -18,7 +18,7 @@
 
 ```bash
 cd ~
-unzip yocto_wsl_docker_environment_scarthgap_v1.1.7_copilot_handoff.zip
+unzip yocto_wsl_docker_environment_scarthgap_v1.1.8_copilot_handoff.zip
 cd yocto-docker-env
 ```
 
@@ -84,7 +84,7 @@ FORCE_ENV_REGENERATE=1 ./setup.sh --skip-clone
 ./scripts/status.sh
 ```
 
-`PACKAGE_VERSION=1.1.7`と、使用するDocker image referenceの`v1.1.7`を確認してください。
+`PACKAGE_VERSION=1.1.8`と、使用するDocker image referenceの`v1.1.8`を確認してください。
 
 ## 4. Level 2A systemd Live評価用Build Profile
 

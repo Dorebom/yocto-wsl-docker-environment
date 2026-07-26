@@ -5,7 +5,7 @@
 1. `copilot-knowledge/00_MOC.md`を読む
 2. Task対象の仕様とDesign Decisionを特定する
 3. 変更対象Fileと関連Testを列挙する
-4. 現行`VERSION`と`VALIDATION_REPORT.md`を確認する
+4. 現行`VERSION`と`docs/canonical/12_VALIDATION_REPORT.md`を確認する
 5. Runtime変更かDocumentation／Tooling変更かを区別する
 
 ## 2. Mandatory Invariants
@@ -57,7 +57,7 @@ Package内容を変更した場合は、影響に応じて次を更新します�
 - Test
 - `VERSION`
 - `CHANGELOG.md`
-- `VALIDATION_REPORT.md`
+- `docs/canonical/12_VALIDATION_REPORT.md`
 - `copilot-knowledge/`の該当File
 - `MANIFEST.sha256`
 
